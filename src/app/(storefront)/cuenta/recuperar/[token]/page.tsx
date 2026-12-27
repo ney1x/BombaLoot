@@ -49,16 +49,16 @@ export default function RecuperarTokenPage() {
       router.push("/cuenta");
       router.refresh();
     } catch {
-      setError("No pudimos conectarnos. Probá de nuevo en un momento.");
+      setError("No pudimos conectarnos. Prueba de nuevo en un momento.");
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <AuthLayout title="Sumá beneficios con tu cuenta">
+    <AuthLayout title="Suma beneficios con tu cuenta">
       <div className={styles.eyebrow}>Recuperar contraseña</div>
-      <h2 className={styles.heading}>Elegí una contraseña nueva</h2>
+      <h2 className={styles.heading}>Elige una contraseña nueva</h2>
 
       {error && (
         <p className={styles.formError}>
@@ -66,7 +66,7 @@ export default function RecuperarTokenPage() {
           {error}{" "}
           {error?.toLowerCase().includes("no es válido") && (
             <>
-              — <Link href="/cuenta/recuperar">pedí un link nuevo</Link>.
+              — <Link href="/cuenta/recuperar">pide un link nuevo</Link>.
             </>
           )}
         </p>

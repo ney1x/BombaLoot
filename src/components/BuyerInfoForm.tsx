@@ -81,11 +81,11 @@ export function BuyerInfoForm({
           </label>
           <p className={styles.hint}>
             <MailIcon /> Vas a recibir la confirmación de compra y tu código en este correo. No
-            necesitás crear una cuenta para completar el pedido.
+            necesitas crear una cuenta para completar el pedido.
           </p>
           {!sessionUser && (
             <p className={styles.hint}>
-              ¿Ya tenés cuenta? <Link href="/cuenta/login">Iniciá sesión</Link> para sumar esta compra a tu historial y tus cupones de fidelización.
+              ¿Ya tienes cuenta? <Link href="/cuenta/login">Inicia sesión</Link> para sumar esta compra a tu historial y tus cupones de fidelización.
             </p>
           )}
         </div>

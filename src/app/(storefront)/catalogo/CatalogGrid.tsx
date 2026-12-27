@@ -90,7 +90,7 @@ export function CatalogGrid({
       ) : (
         <div className={styles.empty}>
           <h3>No encontramos productos para “{query || GAMES.find((g) => g.id === activeGame)?.label}”.</h3>
-          <p>Probá con otro juego o denominación.</p>
+          <p>Prueba con otro juego o denominación.</p>
           <button
             type="button"
             className={styles.emptyReset}

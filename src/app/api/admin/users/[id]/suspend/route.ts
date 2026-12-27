@@ -7,7 +7,7 @@ import { apiErrorToResponse } from "@/server/http/respond";
 import { suspendUser, unsuspendUser } from "@/server/services/admin-service";
 
 const suspendSchema = z.object({
-  reason: z.string().trim().min(5, "Contá brevemente por qué (mínimo 5 caracteres)").max(500),
+  reason: z.string().trim().min(5, "Cuenta brevemente por qué (mínimo 5 caracteres)").max(500),
 });
 
 /** ADMIN y SUPPORT pueden suspender/reactivar cuentas — ninguno puede tocar la suya ni la de un ADMIN (ver `suspendUser`). */

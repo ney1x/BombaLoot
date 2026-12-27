@@ -39,7 +39,7 @@ export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .email("Ingresá un email válido")
+  .email("Ingresa un email válido")
   .max(320);
 
 /** Normaliza un email para comparar/guardar: recorte y minúsculas. */

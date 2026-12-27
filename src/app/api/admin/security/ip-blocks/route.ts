@@ -28,7 +28,7 @@ const blockSchema = z.object({
     .refine((v) => IPV4_RE.test(v) || IPV6_RE.test(v), {
       message: "Eso no es una IPv4 o IPv6 válida.",
     }),
-  reason: z.string().trim().min(5, "Contá brevemente por qué (mínimo 5 caracteres)").max(500),
+  reason: z.string().trim().min(5, "Cuenta brevemente por qué (mínimo 5 caracteres)").max(500),
 });
 
 export async function GET() {

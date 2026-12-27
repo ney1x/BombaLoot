@@ -23,7 +23,7 @@ export class InvalidCredentialsError extends Error {
 export class AccountSuspendedError extends Error {
   readonly code = "ACCOUNT_SUSPENDED";
   constructor() {
-    super("Esta cuenta está suspendida. Contactá a soporte si creés que es un error.");
+    super("Esta cuenta está suspendida. Contacta a soporte si crees que es un error.");
     this.name = "AccountSuspendedError";
   }
 }
@@ -50,7 +50,7 @@ export class EmailAlreadyRegisteredError extends Error {
 export class GoogleAuthError extends Error {
   readonly code = "GOOGLE_AUTH_FAILED";
   constructor() {
-    super("No pudimos completar el inicio de sesión con Google. Probá de nuevo.");
+    super("No pudimos completar el inicio de sesión con Google. Prueba de nuevo.");
     this.name = "GoogleAuthError";
   }
 }
@@ -108,7 +108,7 @@ export class UnauthorizedError extends Error {
 export class ForbiddenError extends Error {
   readonly code = "FORBIDDEN";
   constructor() {
-    super("No tenés permiso para esta acción");
+    super("No tienes permiso para esta acción");
     this.name = "ForbiddenError";
   }
 }
@@ -117,7 +117,7 @@ export class ForbiddenError extends Error {
 export class SelfRoleChangeError extends Error {
   readonly code = "SELF_ROLE_CHANGE";
   constructor() {
-    super("No podés cambiar tu propio rol");
+    super("No puedes cambiar tu propio rol");
     this.name = "SelfRoleChangeError";
   }
 }
@@ -143,7 +143,7 @@ export class TargetUserNotFoundError extends Error {
 export class SelfSuspensionError extends Error {
   readonly code = "SELF_SUSPENSION";
   constructor() {
-    super("No podés suspender tu propia cuenta");
+    super("No puedes suspender tu propia cuenta");
     this.name = "SelfSuspensionError";
   }
 }
@@ -169,7 +169,7 @@ export class InvalidSuspensionStateError extends Error {
 export class LastAdminError extends Error {
   readonly code = "LAST_ADMIN";
   constructor() {
-    super("No se puede quitar el único ADMIN que queda — promové a otra persona antes de sacarle este rol.");
+    super("No se puede quitar el único ADMIN que queda — promueve a otra persona antes de sacarle este rol.");
     this.name = "LastAdminError";
   }
 }
@@ -187,7 +187,7 @@ export class InvalidInviteTokenError extends Error {
 export class InviteEmailMismatchError extends Error {
   readonly code = "INVITE_EMAIL_MISMATCH";
   constructor() {
-    super("Esta invitación es para otra cuenta — iniciá sesión con el email al que se la mandamos.");
+    super("Esta invitación es para otra cuenta — inicia sesión con el email al que se la mandamos.");
     this.name = "InviteEmailMismatchError";
   }
 }
@@ -195,7 +195,7 @@ export class InviteEmailMismatchError extends Error {
 export class AdminInvitePendingError extends Error {
   readonly code = "ADMIN_INVITE_PENDING";
   constructor() {
-    super("Ya hay una invitación pendiente para este email — usá \"Reenviar\" en la lista de abajo en vez de invitar de nuevo.");
+    super("Ya hay una invitación pendiente para este email — usa \"Reenviar\" en la lista de abajo en vez de invitar de nuevo.");
     this.name = "AdminInvitePendingError";
   }
 }

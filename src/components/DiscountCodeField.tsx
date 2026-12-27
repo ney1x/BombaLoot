@@ -98,7 +98,7 @@ export function DiscountCodeField({
             apply();
           }
         }}
-        placeholder="¿Tenés un código de descuento?"
+        placeholder="¿Tienes un código de descuento?"
         aria-label="Código de descuento"
         className={styles.input}
       />

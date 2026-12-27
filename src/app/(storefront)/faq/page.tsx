@@ -16,7 +16,7 @@ const FAQS = [
   },
   {
     q: "¿Necesito crear una cuenta para comprar?",
-    a: "No. Podés comprar como invitado sin registrarte. Si querés llevar un historial de tus pedidos y acceder más fácil a soporte, podés crear una cuenta cuando quieras.",
+    a: "No. Puedes comprar como invitado sin registrarte. Si quieres llevar un historial de tus pedidos y acceder más fácil a soporte, puedes crear una cuenta cuando quieras.",
   },
   {
     q: "¿Qué métodos de pago aceptan?",
@@ -24,15 +24,15 @@ const FAQS = [
   },
   {
     q: "Mi código no funciona, ¿qué hago?",
-    a: "Escribinos por nuestros canales de atención con el número de pedido. Podemos pedirte una captura del intento de canje para revisar el caso antes de darte una respuesta.",
+    a: "Escríbenos por nuestros canales de atención con el número de pedido. Podemos pedirte una captura del intento de canje para revisar el caso antes de darte una respuesta.",
   },
   {
     q: "¿Puedo pedir un reembolso si cambio de opinión?",
-    a: "Los códigos son productos digitales de consumo: una vez entregado o mostrado el código, no se puede solicitar cambio o reembolso por simple cambio de opinión, salvo que la ley aplicable indique lo contrario. Podés ver el detalle en nuestros Términos y Condiciones.",
+    a: "Los códigos son productos digitales de consumo: una vez entregado o mostrado el código, no se puede solicitar cambio o reembolso por simple cambio de opinión, salvo que la ley aplicable indique lo contrario. Puedes ver el detalle en nuestros Términos y Condiciones.",
   },
   {
     q: "¿Los códigos funcionan en cualquier región?",
-    a: "No siempre. Algunos productos solo funcionan en determinadas regiones o plataformas. Revisá la descripción del producto antes de comprar para confirmar que corresponde a tu cuenta o región.",
+    a: "No siempre. Algunos productos solo funcionan en determinadas regiones o plataformas. Revisa la descripción del producto antes de comprar para confirmar que corresponde a tu cuenta o región.",
   },
   {
     q: "¿Cuánto tarda en llegar mi pedido?",
@@ -56,8 +56,8 @@ export default function FaqPage() {
       <Breadcrumb items={[{ name: "Home", path: "" }, { name: "Preguntas Frecuentes", path: "/faq" }]} />
       <h1>Preguntas Frecuentes</h1>
       <p className={styles.intro}>
-        Resolvé las dudas más comunes sobre compras, pagos y entrega de códigos en BombaLoot. Si
-        no encontrás lo que buscás, visitá <Link href="/ayuda">Ayuda</Link>.
+        Resuelve las dudas más comunes sobre compras, pagos y entrega de códigos en BombaLoot. Si
+        no encuentras lo que buscas, visita <Link href="/ayuda">Ayuda</Link>.
       </p>
 
       {FAQS.map((item) => (

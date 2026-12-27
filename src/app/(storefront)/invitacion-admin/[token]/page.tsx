@@ -41,7 +41,7 @@ export default function AdminInvitePage() {
       await refresh();
       setStatus("done");
     } catch {
-      setError("No pudimos conectarnos. Probá de nuevo en un momento.");
+      setError("No pudimos conectarnos. Prueba de nuevo en un momento.");
       setStatus("idle");
     }
   }
@@ -55,8 +55,8 @@ export default function AdminInvitePage() {
       <PaymentStatusLayout
         tone="good"
         icon={<CheckIcon />}
-        title="¡Listo! Ya sos administrador"
-        subtitle="Ya podés entrar al panel de administración con esta cuenta."
+        title="¡Listo! Ya eres administrador"
+        subtitle="Ya puedes entrar al panel de administración con esta cuenta."
       >
         <Link href="/admin" className="btn btnPrimary">
           Ir al panel admin
@@ -71,7 +71,7 @@ export default function AdminInvitePage() {
         tone="neutral"
         icon={<ShieldCheckIcon />}
         title="Te invitaron a administrar BombaLoot"
-        subtitle="Iniciá sesión o creá una cuenta con el mismo email al que te llegó esta invitación para aceptarla."
+        subtitle="Inicia sesión o crea una cuenta con el mismo email al que te llegó esta invitación para aceptarla."
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <Link href={`/cuenta/login?next=${encodeURIComponent(currentPath)}`} className="btn btnPrimary">
@@ -90,7 +90,7 @@ export default function AdminInvitePage() {
       <PaymentStatusLayout
         tone="good"
         icon={<CheckIcon />}
-        title="Ya sos administrador"
+        title="Ya eres administrador"
         subtitle={`Esta cuenta (${user.email}) ya tiene rol ${user.role}.`}
       >
         <Link href="/admin" className="btn btnPrimary">
@@ -105,7 +105,7 @@ export default function AdminInvitePage() {
       tone="neutral"
       icon={<ShieldCheckIcon />}
       title="Te invitaron a administrar BombaLoot"
-      subtitle={`Confirmá para aceptar con ${user.email}.`}
+      subtitle={`Confirma para aceptar con ${user.email}.`}
     >
       {error && (
         <p style={{ display: "flex", alignItems: "flex-start", gap: 8, color: "var(--alert)", fontSize: 13.5 }}>

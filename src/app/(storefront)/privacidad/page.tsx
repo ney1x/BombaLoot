@@ -28,14 +28,14 @@ export default function PrivacidadPage() {
         <li>Nombre o nombre de usuario.</li>
         <li>Dirección de correo electrónico.</li>
         <li>
-          Número de documento de identidad (cédula), solo cuando pagás con Nequi y marcás
+          Número de documento de identidad (cédula), solo cuando pagas con Nequi y marcas
           expresamente el consentimiento en el checkout — nunca se pide para otros métodos de pago.
         </li>
         <li>Información necesaria para procesar y entregar tus pedidos.</li>
         <li>Historial de compras y pedidos.</li>
         <li>
           Contenido de tus solicitudes de soporte: el motivo de contacto, el número de pedido que
-          indiques, y los mensajes que intercambiés con nuestro equipo dentro de esa conversación.
+          indiques, y los mensajes que intercambies con nuestro equipo dentro de esa conversación.
         </li>
         <li>Dirección IP y datos técnicos del dispositivo.</li>
         <li>Información sobre el uso y navegación dentro de nuestro sitio web.</li>
@@ -61,7 +61,7 @@ export default function PrivacidadPage() {
         <li>Responder consultas y solicitudes.</li>
         <li>
           Detectar y prevenir fraudes, abusos y actividades no autorizadas — incluyendo identificar
-          al comprador con su cédula cuando pagás con Nequi. Este dato no se usa para facturación
+          al comprador con su cédula cuando pagas con Nequi. Este dato no se usa para facturación
           electrónica ni para ningún otro fin distinto al declarado en el checkout al momento de
           pedirlo.
         </li>

@@ -146,7 +146,7 @@ export function OrderDeliveryReal({ id }: { id: string }) {
       // siga quedando visible/guardable en la barra de direcciones.
       router.replace(pathname, { scroll: false });
     } catch {
-      setEmailError("No pudimos verificar el email. Probá de nuevo.");
+      setEmailError("No pudimos verificar el email. Prueba de nuevo.");
     } finally {
       setCheckingEmail(false);
     }
@@ -197,11 +197,11 @@ export function OrderDeliveryReal({ id }: { id: string }) {
     return (
       <main className={styles.main}>
         <div className={styles.head}>
-          <h1>Confirmá tu compra</h1>
+          <h1>Confirma tu compra</h1>
         </div>
         <div className={styles.gate}>
           <p>
-            Por seguridad, escribí el email con el que hiciste esta compra antes de mostrar tu pedido y tus
+            Por seguridad, escribe el email con el que hiciste esta compra antes de mostrar tu pedido y tus
             códigos.
           </p>
           <form onSubmit={handleEmailSubmit}>
@@ -212,7 +212,7 @@ export function OrderDeliveryReal({ id }: { id: string }) {
                 type="email"
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="vos@email.com"
+                placeholder="tu@email.com"
                 required
                 autoFocus
               />
@@ -287,7 +287,7 @@ export function OrderDeliveryReal({ id }: { id: string }) {
 
       {(order.orderStatus === "FAILED" || order.orderStatus === "PAYMENT_EXPIRED") && (
         <InlineBanner tone="bad" icon={<AlertIcon />} title="El pago no pudo confirmarse">
-          <p>No te cobramos nada por este pedido. Podés intentarlo de nuevo desde el catálogo.</p>
+          <p>No te cobramos nada por este pedido. Puedes intentarlo de nuevo desde el catálogo.</p>
         </InlineBanner>
       )}
 
@@ -295,8 +295,8 @@ export function OrderDeliveryReal({ id }: { id: string }) {
         <InlineBanner tone="warn" icon={<AlertIcon />} title="Código temporalmente no disponible">
           <p>
             Recibimos tu pago, pero no pudimos entregar el código solicitado. Tu pedido fue
-            marcado para reembolso — te avisamos por email cuando esté listo. Si tenés dudas,{" "}
-            <Link href="/ayuda">contactá a soporte</Link>.
+            marcado para reembolso — te avisamos por email cuando esté listo. Si tienes dudas,{" "}
+            <Link href="/ayuda">contacta a soporte</Link>.
           </p>
         </InlineBanner>
       )}
@@ -348,8 +348,8 @@ export function OrderDeliveryReal({ id }: { id: string }) {
                     </div>
                     <p className={styles.codeInfo}>
                       {itemCodes.length > 1
-                        ? "Cada código es de un solo uso. Guardalos en un lugar seguro — no los compartas."
-                        : "Este código es de un solo uso. Guardalo en un lugar seguro — no lo compartas."}
+                        ? "Cada código es de un solo uso. Guárdalos en un lugar seguro — no los compartas."
+                        : "Este código es de un solo uso. Guárdalo en un lugar seguro — no lo compartas."}
                     </p>
                   </>
                 )}
@@ -382,8 +382,8 @@ export function OrderDeliveryReal({ id }: { id: string }) {
 
       <div className={styles.guestCard}>
         <div className={styles.guestCopy}>
-          <h3>¿Querés guardar tus compras?</h3>
-          <p>Creá una cuenta para acceder más rápido la próxima vez y ver todo tu historial en un solo lugar.</p>
+          <h3>¿Quieres guardar tus compras?</h3>
+          <p>Crea una cuenta para acceder más rápido la próxima vez y ver todo tu historial en un solo lugar.</p>
         </div>
         <Link href="/cuenta/registro" className="btn btnSecondary">
           Crear cuenta
@@ -392,7 +392,7 @@ export function OrderDeliveryReal({ id }: { id: string }) {
 
       <p className={styles.supportNote}>
         <HeadsetIcon />
-        ¿Algo no cuadra con tu pedido? <Link href="/ayuda">Escribinos a soporte</Link>.
+        ¿Algo no cuadra con tu pedido? <Link href="/ayuda">Escríbenos a soporte</Link>.
       </p>
     </main>
   );

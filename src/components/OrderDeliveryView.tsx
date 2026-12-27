@@ -78,7 +78,7 @@ export function OrderDeliveryView({ id }: { id: string }) {
 
       {order.paymentStatus === "failed" && (
         <InlineBanner tone="bad" icon={<AlertIcon />} title="El pago no pudo confirmarse">
-          <p>No te cobramos nada por este pedido. Podés intentarlo de nuevo desde el catálogo.</p>
+          <p>No te cobramos nada por este pedido. Puedes intentarlo de nuevo desde el catálogo.</p>
         </InlineBanner>
       )}
 
@@ -86,7 +86,7 @@ export function OrderDeliveryView({ id }: { id: string }) {
         <InlineBanner tone="warn" icon={<AlertIcon />} title="Código temporalmente no disponible">
           <p>
             Hubo un problema al asignar tu código. Ya lo estamos revisando — si en unas horas
-            seguís sin verlo, <Link href="/ayuda">contactá a soporte</Link> con el
+            sigues sin verlo, <Link href="/ayuda">contacta a soporte</Link> con el
             número de este pedido.
           </p>
         </InlineBanner>
@@ -117,7 +117,7 @@ export function OrderDeliveryView({ id }: { id: string }) {
                   <>
                     <CodeReveal code={item.code} />
                     <p className={styles.codeInfo}>
-                      Este código es de un solo uso. Guardalo en un lugar seguro — no lo compartas.
+                      Este código es de un solo uso. Guárdalo en un lugar seguro — no lo compartas.
                     </p>
                   </>
                 )}
@@ -150,8 +150,8 @@ export function OrderDeliveryView({ id }: { id: string }) {
 
       <div className={styles.guestCard}>
         <div className={styles.guestCopy}>
-          <h3>¿Querés guardar tus compras?</h3>
-          <p>Creá una cuenta para acceder más rápido la próxima vez y ver todo tu historial en un solo lugar.</p>
+          <h3>¿Quieres guardar tus compras?</h3>
+          <p>Crea una cuenta para acceder más rápido la próxima vez y ver todo tu historial en un solo lugar.</p>
         </div>
         <Link href="/cuenta/registro" className="btn btnSecondary">
           Crear cuenta
@@ -160,7 +160,7 @@ export function OrderDeliveryView({ id }: { id: string }) {
 
       <p className={styles.supportNote}>
         <HeadsetIcon />
-        ¿Algo no cuadra con tu pedido? <Link href="/ayuda">Escribinos a soporte</Link>.
+        ¿Algo no cuadra con tu pedido? <Link href="/ayuda">Escríbenos a soporte</Link>.
       </p>
     </main>
   );

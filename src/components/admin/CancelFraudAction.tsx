@@ -60,7 +60,7 @@ export function CancelFraudAction({ orderId, expired }: { orderId: string; expir
     >
       <div className={shared.formMsg} data-tone="bad">
         Esto marca el pedido como FAILED y libera de vuelta al inventario cualquier código
-        reservado. Solo aplica a pedidos que todavía no pagaron — si este ya cobró, usá el flujo
+        reservado. Solo aplica a pedidos que todavía no pagaron — si este ya cobró, usa el flujo
         de reembolsos en cambio.
       </div>
       {error && <div className={shared.formMsg} data-tone="bad">{error}</div>}

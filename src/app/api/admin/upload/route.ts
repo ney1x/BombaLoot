@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Storage no configurado: falta BLOB_READ_WRITE_TOKEN. Activá Vercel Blob en el proyecto y agregá el token a .env.local.",
+            "Storage no configurado: falta BLOB_READ_WRITE_TOKEN. Activa Vercel Blob en el proyecto y agrega el token a .env.local.",
         },
         { status: 503 },
       );
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
     }
     if (!ALLOWED_TYPES.has(file.type)) {
       return NextResponse.json(
-        { error: "Formato no soportado — usá PNG, JPG, WEBP o AVIF." },
+        { error: "Formato no soportado — usa PNG, JPG, WEBP o AVIF." },
         { status: 400 },
       );
     }

@@ -283,8 +283,8 @@ export function PaymentResultReal({ paymentIntentId }: { paymentIntentId: string
       <PaymentStatusLayout tone="neutral" icon={<HourglassIcon />} title="Todavía no confirmamos tu pago">
         <p>
           {session?.methodId === "nequi"
-            ? "Si ya aprobaste en la app de Nequi, puede que la confirmación esté por llegar. Volvé a consultar."
-            : "Puede que esté por llegar. Volvé a consultar en unos segundos."}
+            ? "Si ya aprobaste en la app de Nequi, puede que la confirmación esté por llegar. Vuelve a consultar."
+            : "Puede que esté por llegar. Vuelve a consultar en unos segundos."}
         </p>
         {session && <p className={styles.reference}>Pedido #{session.orderNumber}</p>}
         <div className={styles.ctaRow}>

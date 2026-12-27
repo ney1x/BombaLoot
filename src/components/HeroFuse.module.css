@@ -1,0 +1,8 @@
+/* El `inset` negativo es BLEED en HeroFuse.tsx — cambian juntos. */
+.canvas {
+  position: absolute;
+  inset: -56px;
+  width: calc(100% + 112px);
+  height: calc(100% + 112px);
+  pointer-events: none;
+}

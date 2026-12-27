@@ -40,7 +40,7 @@ export function createOAuthState(): string {
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
-    throw new Error(`Falta ${name} — configurá las credenciales de Google OAuth en .env.local`);
+    throw new Error(`Falta ${name} — configura las credenciales de Google OAuth en .env.local`);
   }
   return value;
 }

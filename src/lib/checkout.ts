@@ -44,8 +44,8 @@ export const PAYMENT_METHODS: PaymentMethodMeta[] = [
     provider: "wompi",
     name: "Nequi",
     region: "Colombia",
-    sublabel: "Pagá desde la app",
-    description: "Confirmás el pago desde tu app de Nequi.",
+    sublabel: "Paga desde la app",
+    description: "Confirmas el pago desde tu app de Nequi.",
   },
   {
     id: "pse",
@@ -53,7 +53,7 @@ export const PAYMENT_METHODS: PaymentMethodMeta[] = [
     name: "PSE",
     region: "Colombia",
     sublabel: "Débito desde tu banco",
-    description: "Pagá directo desde tu cuenta bancaria.",
+    description: "Paga directo desde tu cuenta bancaria.",
   },
   {
     id: "card",
@@ -61,7 +61,7 @@ export const PAYMENT_METHODS: PaymentMethodMeta[] = [
     name: "Tarjeta débito o crédito",
     region: "Internacional",
     sublabel: "Visa, Mastercard y más",
-    description: "Pagá con tarjeta colombiana o del exterior — Wompi acepta ambas.",
+    description: "Paga con tarjeta colombiana o del exterior — Wompi acepta ambas.",
   },
   {
     id: "paypal",

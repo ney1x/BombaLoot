@@ -68,27 +68,27 @@ function qaItems(game: { id: GameId; label: string }): QaItem[] {
     {
       question: "¿Cómo funciona la recarga y cuánto tarda?",
       answer:
-        "Elegís la denominación y pagás — confirmamos el pago directo con el proveedor y el código queda disponible en tu pedido al instante, más una copia por email como respaldo.",
+        "Eliges la denominación y pagas — confirmamos el pago directo con el proveedor y el código queda disponible en tu pedido al instante, más una copia por email como respaldo.",
     },
     {
       question: "¿Qué necesito para comprar?",
       answer:
-        "Solo tu email — no hace falta crear una cuenta. Si pagás con Nequi, además pedimos nombre, cédula y número de celular para procesar el pago.",
+        "Solo tu email — no hace falta crear una cuenta. Si pagas con Nequi, además pedimos nombre, cédula y número de celular para procesar el pago.",
     },
     {
       question: "¿Qué métodos de pago hay?",
       answer:
-        "Nequi y PSE necesitan cuenta bancaria o Nequi colombiana. Tarjeta débito/crédito (Visa, Mastercard y más) funciona con tarjetas colombianas y también del exterior — Wompi las acepta a ambas. Y si preferís, también podés pagar con PayPal.",
+        "Nequi y PSE necesitan cuenta bancaria o Nequi colombiana. Tarjeta débito/crédito (Visa, Mastercard y más) funciona con tarjetas colombianas y también del exterior — Wompi las acepta a ambas. Y si prefieres, también puedes pagar con PayPal.",
     },
     {
       question: "¿Qué debo tener en cuenta?",
       answer:
-        "Es un código digital: una vez revelado, no aplica cambio por haber cambiado de opinión — sí ante un problema real con el código, contactando soporte. Fijate bien en la denominación antes de comprar. El detalle completo está en los Términos y Condiciones.",
+        "Es un código digital: una vez revelado, no aplica cambio por haber cambiado de opinión — sí ante un problema real con el código, contactando soporte. Fíjate bien en la denominación antes de comprar. El detalle completo está en los Términos y Condiciones.",
       answerNode: (
         <>
           Es un código digital: una vez revelado, no aplica cambio por haber cambiado de
           opinión — sí ante un problema real con el código, <Link href="/ayuda">contactando
-          soporte</Link>. Fijate bien en la denominación antes de comprar. El detalle completo
+          soporte</Link>. Fíjate bien en la denominación antes de comprar. El detalle completo
           está en los <Link href="/terminos">Términos y Condiciones</Link>.
         </>
       ),
@@ -119,7 +119,7 @@ export function GameInfoSection({ game }: { game: { id: GameId; label: string } 
         ))}
       </div>
       <p className={styles.more}>
-        ¿Tenés otra duda? Mirá las <Link href="/faq">preguntas frecuentes</Link>.
+        ¿Tienes otra duda? Mira las <Link href="/faq">preguntas frecuentes</Link>.
       </p>
     </section>
   );
@@ -134,7 +134,7 @@ export function GameInfoSection({ game }: { game: { id: GameId; label: string } 
 export function RelatedGamesSection({ game }: { game: { id: GameId } }) {
   return (
     <section className={styles.section}>
-      <h2 className={styles.heading}>También podés recargar</h2>
+      <h2 className={styles.heading}>También puedes recargar</h2>
       <ul className={styles.otherGames}>
         {GAMES.filter((g) => g.id !== game.id).map((g) => (
           <li key={g.id}>

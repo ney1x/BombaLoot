@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Big_Shoulders, Public_Sans, Roboto_Mono } from "next/font/google";
 import Script from "next/script";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Analytics } from "@vercel/analytics/next";
 import "../globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -87,6 +88,7 @@ export default function RootLayout({
           </CartProvider>
         </SessionProvider>
         <SpeedInsights />
+        <Analytics />
       </body>
     </html>
   );

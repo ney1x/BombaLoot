@@ -122,7 +122,7 @@ export function IpBlocksManager({
             ) : (
               <span>
                 Vas a bloquear <b>{pendingBlock.ip}</b>: no va a poder registrarse, iniciar sesión, comprar ni abrir
-                tickets de soporte. ¿Confirmás?
+                tickets de soporte. ¿Confirmas?
               </span>
             )}
             <div className={shared.actions}>

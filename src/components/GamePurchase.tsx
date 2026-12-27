@@ -96,7 +96,7 @@ export function GamePurchase({
             </span>
           </div>
 
-          <div className={styles.sectionLabel}>Elegí tu denominación</div>
+          <div className={styles.sectionLabel}>Elige tu denominación</div>
           <div className={styles.pickerGrid}>
             {products.map((product) => {
               const isOut = product.stock === "out";

@@ -36,7 +36,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
             ))}
           </ul>
           <p className={styles.guestHint}>
-            ¿Preferís no crear cuenta todavía? Podés comprar como invitado en cualquier momento — la
+            ¿Prefieres no crear cuenta todavía? Puedes comprar como invitado en cualquier momento — la
             cuenta nunca es obligatoria.
           </p>
         </div>

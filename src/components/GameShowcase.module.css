@@ -1,94 +1,223 @@
-.grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
+/* Registradas para poder hacer transición: el color y el foco de luz viajan
+   de un juego al otro en vez de saltar. */
+@property --wash {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #9b2438;
+}
+
+@property --wash-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 12.5%;
+}
+
+.section {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --wash-strength: 30%;
+  background: radial-gradient(
+    46% 46% at var(--wash-x) 52%,
+    color-mix(in srgb, var(--wash) var(--wash-strength), transparent),
+    transparent 100%
+  );
+  transition:
+    --wash 0.9s ease,
+    --wash-x 0.9s var(--ease-out);
+}
+
+:root[data-theme="dark"] .section {
+  --wash-strength: 72%;
+}
+
+.inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 64px 24px 88px;
+}
+
+.heading {
+  font-size: clamp(32px, 4.2vw, 56px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin-bottom: 28px;
+}
+
+.list {
+  --title-grow: 1.45;
+  --px: 0;
+  --py: 0;
+  container-type: inline-size;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 12px;
+  height: clamp(420px, 64svh, 580px);
+}
+
+/* Se anima `flex-grow` a propósito: son cuatro cajas aisladas con
+   `contain`, y es lo que hace que abrir una empuje a las otras. */
+.item {
+  flex: 1 1 0;
+  min-width: 0;
+  contain: layout paint;
+  border-radius: var(--radius-lg);
+  transition: flex-grow 0.7s var(--ease-out);
+}
+
+.item[data-open="true"] {
+  flex-grow: 2.4;
 }
 
 .panel {
   position: relative;
   isolation: isolate;
-  aspect-ratio: 3 / 4;
-  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  border-radius: inherit;
   overflow: hidden;
+  color: #fff;
+  background: var(--game-deep);
+}
+
+.panel:focus-visible {
+  outline: 3px solid #ffb020;
+  outline-offset: -3px;
+}
+
+/* El arte es más ancho que la tarjeta cerrada: abrirla lo destapa, no lo
+   estira. El margen vertical es lo que consume la profundidad del mouse. */
+.art {
+  position: absolute;
+  top: -16px;
+  bottom: -16px;
+  left: 50%;
+  width: max(100% + 32px, 34cqi);
+  translate: -50% 0;
+  filter: saturate(0.7) brightness(0.62);
+  transition: filter 0.6s ease;
+}
+
+.item[data-open="true"] .art {
+  translate: calc(-50% + var(--px) * -14px) calc(var(--py) * -12px);
+  filter: none;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(3, 6, 14, 0) 34%, rgba(3, 6, 14, 0.62) 68%, rgba(3, 6, 14, 0.92) 100%);
+}
+
+.copy {
+  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 22px 20px;
-  color: #fff;
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-md);
-  transition: transform 0.18s ease, border-color 0.18s ease;
+  align-items: flex-start;
+  width: 100%;
+  padding: 24px 22px;
 }
 
-.panel:hover {
-  transform: translateY(-4px);
-  border-color: color-mix(in srgb, var(--game-tint) 60%, var(--border));
-}
-
-.panelTint {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(200deg, color-mix(in srgb, var(--game-tint) 65%, transparent) 0%, transparent 55%);
-  mix-blend-mode: multiply;
-}
-
-.panelScrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(3, 6, 14, 0.05) 30%, rgba(3, 6, 14, 0.88) 100%);
+.item[data-open="true"] .copy {
+  translate: calc(var(--px) * 5px) calc(var(--py) * 4px);
 }
 
 .mark {
-  position: relative;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   margin-bottom: 12px;
+  transition: translate 0.7s var(--ease-out);
+}
+
+/* El título crece hacia arriba: el ícono le hace lugar. */
+.item[data-open="true"] .mark {
+  translate: 0 calc((var(--title-grow) - 1) * -32px);
 }
 
 .title {
-  position: relative;
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(22px, 2.4vw, 28px);
-  line-height: 1.02;
+  font-weight: 900;
+  font-size: clamp(24px, 2.5cqi, 32px);
+  line-height: 1;
+  letter-spacing: -0.01em;
   margin-bottom: 8px;
+  transform-origin: 0 100%;
+  transition: scale 0.7s var(--ease-out);
+}
+
+.item[data-open="true"] .title {
+  scale: var(--title-grow);
 }
 
 .from {
-  position: relative;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.72);
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .from b {
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.92);
+  font-weight: 600;
+  color: #fff;
 }
 
 .fromEstimate {
   display: block;
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.5);
-  margin-top: 1px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+/* Se despliega con filas de grilla: anima a su alto real sin medirlo. */
+.more {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.6s var(--ease-out),
+    opacity 0.3s ease;
+}
+
+.item[data-open="true"] .more {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.6s var(--ease-out),
+    opacity 0.45s ease 0.14s;
+}
+
+.moreInner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-height: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.denominations {
+  padding-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .cta {
-  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 14px;
-  font-size: 12.5px;
+  gap: 6px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 11px;
+  background: #fff;
+  color: #14161b;
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #fff;
 }
 
 .ctaIcon {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   transition: transform 0.2s ease-out;
 }
 
@@ -96,18 +225,79 @@
   transform: translateX(3px);
 }
 
+/* Entrada: las cuatro llegan desfasadas y se alinean a medida que la sección
+   sube. Atada a la posición, sin JS; sin soporte, ya están en su lugar. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 901px) {
+  @supports (animation-timeline: view()) {
+    .item {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(calc(36px + var(--i) * 34px));
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Touch: carrusel que deja asomar la siguiente tarjeta. */
 @media (max-width: 900px) {
-  .grid {
-    grid-template-columns: repeat(2, 1fr);
+  .inner {
+    padding: 48px 24px 56px;
   }
 
-  .panel {
-    aspect-ratio: 1 / 1;
+  .heading {
+    margin-bottom: 20px;
+  }
+
+  .list {
+    --card: min(78vw, 400px);
+    --edge: 24px;
+    --title-grow: 1.15;
+    height: clamp(400px, 60svh, 520px);
+    margin: 0 calc(var(--edge) * -1);
+    /* Cada tarjeta frena alineada con el título; el aire de la derecha deja
+       que la última también llegue. */
+    padding: 0 calc(100vw - var(--card) - var(--edge)) 0 var(--edge);
+    scroll-padding-left: var(--edge);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .item,
+  .item[data-open="true"] {
+    flex: 0 0 var(--card);
+    scroll-snap-align: start;
+  }
+
+  .art {
+    width: calc(100% + 32px);
+  }
+
+  .title {
+    font-size: 28px;
   }
 }
 
 @media (max-width: 520px) {
-  .grid {
-    gap: 10px;
+  .inner {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .list {
+    --edge: 16px;
   }
 }

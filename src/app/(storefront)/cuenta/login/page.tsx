@@ -12,9 +12,9 @@ import { useSession } from "@/lib/session-context";
 
 /** Mensajes para `?error=` — llega acá tras un `/api/auth/google/callback` que no pudo seguir. */
 const OAUTH_ERROR_MESSAGE: Record<string, string> = {
-  google_failed: "No pudimos completar el inicio de sesión con Google. Probá de nuevo.",
+  google_failed: "No pudimos completar el inicio de sesión con Google. Prueba de nuevo.",
   google_not_configured: "El inicio de sesión con Google todavía no está disponible.",
-  account_suspended: "Esta cuenta está suspendida. Contactá a soporte si creés que es un error.",
+  account_suspended: "Esta cuenta está suspendida. Contacta a soporte si crees que es un error.",
 };
 
 function LoginForm() {
@@ -46,7 +46,7 @@ function LoginForm() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error ?? "No pudimos iniciar sesión. Probá de nuevo.");
+        setError(data.error ?? "No pudimos iniciar sesión. Prueba de nuevo.");
         return;
       }
 
@@ -54,7 +54,7 @@ function LoginForm() {
       router.push(searchParams.get("next") || "/cuenta");
       router.refresh();
     } catch {
-      setError("No pudimos conectarnos. Probá de nuevo en un momento.");
+      setError("No pudimos conectarnos. Prueba de nuevo en un momento.");
     } finally {
       setSubmitting(false);
     }
@@ -104,7 +104,7 @@ function LoginForm() {
         </button>
       </form>
 
-      <div className={styles.divider}>o continuá con</div>
+      <div className={styles.divider}>o continúa con</div>
 
       <a href={googleHref} className={styles.socialBtn}>
         <GoogleIcon />
@@ -116,7 +116,7 @@ function LoginForm() {
       </Link>
 
       <p className={styles.switchLine}>
-        ¿No tenés cuenta todavía? <Link href="/cuenta/registro">Registrate</Link>
+        ¿No tienes cuenta todavía? <Link href="/cuenta/registro">Regístrate</Link>
       </p>
     </SecureAuthShell>
   );

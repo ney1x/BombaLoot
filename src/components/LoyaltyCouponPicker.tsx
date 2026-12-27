@@ -94,7 +94,7 @@ export function LoyaltyCouponPicker({
         className={styles.input}
         disabled={disabled}
       >
-        <option value="">Tenés {coupons.length} cupón(es) de fidelización — elegí uno</option>
+        <option value="">Tienes {coupons.length} cupón(es) de fidelización — elige uno</option>
         {coupons.map((c) => (
           <option key={c.id} value={c.id}>
             {c.tierName} · {c.discountPct}% (−{formatCop(Math.round((subtotalCop * c.discountPct) / 100))})

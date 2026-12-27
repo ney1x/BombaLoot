@@ -46,7 +46,7 @@ export function AssistantLauncher() {
           </div>
           <div className={styles.body}>
             <p className={styles.greeting}>
-              ¡Hola! Elegí lo que más se parece a tu situación y te llevamos directo al formulario, ya con el
+              ¡Hola! Elige lo que más se parece a tu situación y te llevamos directo al formulario, ya con el
               motivo elegido.
             </p>
             <div className={styles.quickActions}>

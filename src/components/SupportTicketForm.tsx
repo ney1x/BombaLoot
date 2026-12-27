@@ -89,7 +89,7 @@ export function SupportTicketForm() {
       });
       const body = await response.json();
       if (!response.ok) {
-        setError(body.error ?? "No pudimos enviar tu solicitud. Probá de nuevo.");
+        setError(body.error ?? "No pudimos enviar tu solicitud. Prueba de nuevo.");
         return;
       }
       saveTicketRef({
@@ -104,7 +104,7 @@ export function SupportTicketForm() {
       // guardándolo aparte para el atajo "volver a tu conversación".
       router.push(`/ayuda/ticket/${body.ticket.id}`);
     } catch {
-      setError("No pudimos enviar tu solicitud. Probá de nuevo.");
+      setError("No pudimos enviar tu solicitud. Prueba de nuevo.");
     } finally {
       setSubmitting(false);
     }
@@ -151,7 +151,7 @@ export function SupportTicketForm() {
               onChange={(e) => setOrderNumberInput(e.target.value)}
             />
             {orderRequired && (
-              <span className={styles.hint}>Lo encontrás en el email de confirmación o en tu pedido, en Mi cuenta.</span>
+              <span className={styles.hint}>Lo encuentras en el email de confirmación o en tu pedido, en Mi cuenta.</span>
             )}
           </label>
         )}
@@ -192,7 +192,7 @@ export function SupportTicketForm() {
                 onChange={(e) => setPaymentMethodInput(e.target.value)}
               >
                 <option value="" disabled>
-                  Elegí una opción
+                  Elige una opción
                 </option>
                 <option value="Nequi">Nequi</option>
                 <option value="PSE">PSE</option>
@@ -218,7 +218,7 @@ export function SupportTicketForm() {
         )}
 
         <label className={styles.field} htmlFor={messageId}>
-          <span className={styles.label}>Contanos qué pasó</span>
+          <span className={styles.label}>Cuéntanos qué pasó</span>
           <textarea
             id={messageId}
             className={styles.textarea}
@@ -233,7 +233,7 @@ export function SupportTicketForm() {
         {error && <p className={styles.error}>{error}</p>}
 
         <p className={styles.legal}>
-          Al enviar esta solicitud, confirmás que leíste los <Link href="/terminos">Términos y Condiciones</Link> y
+          Al enviar esta solicitud, confirmas que leíste los <Link href="/terminos">Términos y Condiciones</Link> y
           la <Link href="/privacidad">Política de Privacidad</Link>.
         </p>
 

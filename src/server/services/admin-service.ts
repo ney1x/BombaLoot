@@ -477,7 +477,7 @@ export async function restoreAdminRole(
     `)) as unknown as { rows: unknown[] };
     if (history.length === 0) {
       throw new InvalidRoleTransitionError(
-        "Este usuario nunca fue ADMIN — mandale una invitación en vez de restaurarlo",
+        "Este usuario nunca fue ADMIN — mándale una invitación en vez de restaurarlo",
       );
     }
 

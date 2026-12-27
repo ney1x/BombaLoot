@@ -39,22 +39,22 @@ export const GAME_SEO: Record<GameId, { title: string; description: string }> = 
   valorant: {
     title: "Valorant Points (VP) | Compra VP en Colombia | BombaLoot",
     description:
-      "Comprá Valorant Points (VP) en Colombia con entrega automática apenas se confirma el pago. Recargá tu cuenta de Valorant de forma segura.",
+      "Compra Valorant Points (VP) en Colombia con entrega automática apenas se confirma el pago. Recarga tu cuenta de Valorant de forma segura.",
   },
   roblox: {
     title: "Robux | Compra Robux en Colombia | BombaLoot",
     description:
-      "Comprá Robux en Colombia con entrega automática apenas se confirma el pago. Recargá tu cuenta de Roblox de forma segura.",
+      "Compra Robux en Colombia con entrega automática apenas se confirma el pago. Recarga tu cuenta de Roblox de forma segura.",
   },
   league: {
     title: "RP de League of Legends | Compra en Colombia | BombaLoot",
     description:
-      "Comprá RP (Riot Points) para League of Legends en Colombia con entrega automática apenas se confirma el pago. Recargá tu cuenta de forma segura.",
+      "Compra RP (Riot Points) para League of Legends en Colombia con entrega automática apenas se confirma el pago. Recarga tu cuenta de forma segura.",
   },
   overwatch: {
     title: "Saldo de Overwatch | Recarga en Colombia | BombaLoot",
     description:
-      "Recargá saldo para Overwatch en Colombia con entrega automática apenas se confirma el pago. Pago seguro y código al instante.",
+      "Recarga saldo para Overwatch en Colombia con entrega automática apenas se confirma el pago. Pago seguro y código al instante.",
   },
 };
 

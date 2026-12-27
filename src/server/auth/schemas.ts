@@ -3,7 +3,7 @@ import { emailSchema, passwordSchema } from "./password";
 
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(1, "Ingresá tu nombre").max(120),
+    name: z.string().trim().min(1, "Ingresa tu nombre").max(120),
     email: emailSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
@@ -15,7 +15,7 @@ export const registerSchema = z
 
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, "Ingresá tu contraseña"),
+  password: z.string().min(1, "Ingresa tu contraseña"),
   remember: z.boolean().optional().default(false),
 });
 

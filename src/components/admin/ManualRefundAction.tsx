@@ -54,11 +54,11 @@ export function ManualRefundAction({ refund, canExecute }: { refund: RefundForAc
     event.preventDefault();
     setError(null);
     if (!reentryMatches) {
-      setError(`Escribí exactamente "${amountText}" para confirmar.`);
+      setError(`Escribe exactamente "${amountText}" para confirmar.`);
       return;
     }
     if (!confirmed) {
-      setError("Marcá la confirmación explícita antes de continuar.");
+      setError("Marca la confirmación explícita antes de continuar.");
       return;
     }
     setSubmitting(true);
@@ -92,14 +92,14 @@ export function ManualRefundAction({ refund, canExecute }: { refund: RefundForAc
         <br />
         Pedido <b>{refund.orderNumber}</b> ({refund.email}) · Proveedor <b>{refund.provider}</b> · Importe{" "}
         <b>{amountText}</b>
-        {!amountKnown && " — verificá el importe real en la consola del proveedor antes de continuar."}
+        {!amountKnown && " — verifica el importe real en la consola del proveedor antes de continuar."}
       </div>
 
       {error && <div className={shared.formMsg} data-tone="bad">{error}</div>}
 
       <div className={shared.field}>
         <label htmlFor={`reentry-${refund.id}`}>
-          Para confirmar, reescribí el importe exacto: <b>{amountText}</b>
+          Para confirmar, reescribe el importe exacto: <b>{amountText}</b>
         </label>
         <input
           id={`reentry-${refund.id}`}

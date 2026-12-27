@@ -17,8 +17,13 @@ import styles from "./BombLootMark.module.css";
 export function BombLootMark({
   className,
   lit,
+  bare,
   ...props
-}: SVGProps<SVGSVGElement> & { lit?: boolean }) {
+}: SVGProps<SVGSVGElement> & {
+  lit?: boolean;
+  /** Solo el cuerpo, sin mecha ni chispa — para escenas que ponen su propia mecha. */
+  bare?: boolean;
+}) {
   const uid = useId();
   const glowFilterId = `bombloot-glow-${uid}`;
   const rimGradientId = `bombloot-rim-${uid}`;
@@ -53,21 +58,25 @@ export function BombLootMark({
         derecho. Correrlo con un solo transform, sin tocar la geometría.
       */}
       <g transform="translate(-4 0)">
-        {/* mecha — una sola curva, corta y directa */}
-        <path d="M16.5 7 C 19 4.6 22.2 3.1 25.6 2" className={styles.fuse} />
+        {!bare && (
+          <>
+            {/* mecha — una sola curva, corta y directa */}
+            <path d="M16.5 7 C 19 4.6 22.2 3.1 25.6 2" className={styles.fuse} />
 
-        {/* brillo tras la chispa — pulsa junto con ella */}
-        <circle cx="25.8" cy="1.7" r="5" className={styles.glow} filter={`url(#${glowFilterId})`} />
+            {/* brillo tras la chispa — pulsa junto con ella */}
+            <circle cx="25.8" cy="1.7" r="5" className={styles.glow} filter={`url(#${glowFilterId})`} />
 
-        {/* chispa: destello grande de cuatro puntas con núcleo caliente —
-            el rasgo propio de la marca, agrandado para que pegue fuerte */}
-        <path
-          d="M25.8 -3.6 C 26.6 -0.3 27.4 0.8 31.2 1.7 C 27.4 2.6 26.6 3.7 25.8 7 C 25 3.7 24.2 2.6 20.4 1.7 C 24.2 0.8 25 -0.3 25.8 -3.6 Z"
-          className={`${styles.spark} ${styles.sparkMain}`}
-        />
-        <circle cx="25.8" cy="1.7" r="1.3" className={`${styles.spark} ${styles.sparkCore}`} />
-        <circle cx="31" cy="6.2" r="1.1" className={`${styles.spark} ${styles.sparkDot}`} />
-        <circle cx="21" cy="-1.8" r="0.7" className={`${styles.spark} ${styles.sparkFleck}`} />
+            {/* chispa: destello grande de cuatro puntas con núcleo caliente —
+                el rasgo propio de la marca, agrandado para que pegue fuerte */}
+            <path
+              d="M25.8 -3.6 C 26.6 -0.3 27.4 0.8 31.2 1.7 C 27.4 2.6 26.6 3.7 25.8 7 C 25 3.7 24.2 2.6 20.4 1.7 C 24.2 0.8 25 -0.3 25.8 -3.6 Z"
+              className={`${styles.spark} ${styles.sparkMain}`}
+            />
+            <circle cx="25.8" cy="1.7" r="1.3" className={`${styles.spark} ${styles.sparkCore}`} />
+            <circle cx="31" cy="6.2" r="1.1" className={`${styles.spark} ${styles.sparkDot}`} />
+            <circle cx="21" cy="-1.8" r="0.7" className={`${styles.spark} ${styles.sparkFleck}`} />
+          </>
+        )}
 
         {/* cuerpo + tapa: un solo contorno cerrado, sin costuras — relleno
             esférico + borde en degradé en vez de sombreado plano */}

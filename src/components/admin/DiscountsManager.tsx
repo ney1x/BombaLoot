@@ -387,7 +387,7 @@ export function DiscountsManager({ initialDiscounts, canEdit }: { initialDiscoun
                 {scope === "GAME" ? (
                   <select id="d-scopeRef" name="scopeRef" required defaultValue="">
                     <option value="" disabled>
-                      Elegí un juego…
+                      Elige un juego…
                     </option>
                     {GAMES.map((g) => (
                       <option key={g.id} value={g.id}>
@@ -398,7 +398,7 @@ export function DiscountsManager({ initialDiscounts, canEdit }: { initialDiscoun
                 ) : (
                   <select id="d-scopeRef" name="scopeRef" required defaultValue="">
                     <option value="" disabled>
-                      Elegí un producto…
+                      Elige un producto…
                     </option>
                     {PRODUCTS.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -451,7 +451,7 @@ export function DiscountsManager({ initialDiscounts, canEdit }: { initialDiscoun
             <div className={shared.formMsg} data-tone="bad" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <span>
                 Sin &quot;Máximo de usos totales&quot; y apilable con fidelización: cualquiera puede usar este código las
-                veces que quiera, sumado al descuento de nivel. Exposición económica sin techo. ¿Confirmás igual?
+                veces que quiera, sumado al descuento de nivel. Exposición económica sin techo. ¿Confirmas igual?
               </span>
               <div className={shared.actions}>
                 <button

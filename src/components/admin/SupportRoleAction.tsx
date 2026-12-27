@@ -67,7 +67,7 @@ export function SupportRoleAction({
       <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 160 }}>
         {error && <span style={{ fontSize: 11, color: "var(--alert)" }}>{error}</span>}
         <span style={{ fontSize: 11, color: "var(--ink-soft)" }}>
-          ¿Confirmás &quot;{ACTION_CONFIG[confirming].label}&quot;?
+          ¿Confirmas &quot;{ACTION_CONFIG[confirming].label}&quot;?
         </span>
         <div className={shared.actions}>
           <button

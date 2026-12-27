@@ -33,6 +33,6 @@ export const wompiNequiInitSchema = z.object({
     .string()
     .trim()
     .transform((v) => v.replace(/\D/g, ""))
-    .refine((v) => /^3\d{9}$/.test(v), "Ingresá un celular colombiano válido (10 dígitos, empieza en 3)"),
+    .refine((v) => /^3\d{9}$/.test(v), "Ingresa un celular colombiano válido (10 dígitos, empieza en 3)"),
 });
 export type WompiNequiInitBody = z.infer<typeof wompiNequiInitSchema>;

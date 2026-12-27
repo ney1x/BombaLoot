@@ -25,7 +25,7 @@ export const manualRefundSchema = z.object({
   comment: z
     .string()
     .trim()
-    .min(10, "Contá qué pasó y cómo se resolvió (mínimo 10 caracteres)")
+    .min(10, "Cuenta qué pasó y cómo se resolvió (mínimo 10 caracteres)")
     .max(2000),
 });
 

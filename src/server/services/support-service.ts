@@ -31,12 +31,12 @@ import { writeAudit } from "./audit";
 const CATEGORY_VALUES = SUPPORT_CATEGORIES.map((c) => c.value) as [string, ...string[]];
 
 export const createTicketSchema = z.object({
-  email: z.string().trim().email("Ingresá un email válido").max(255),
+  email: z.string().trim().email("Ingresa un email válido").max(255),
   category: z.enum(CATEGORY_VALUES),
   message: z
     .string()
     .trim()
-    .min(10, "Contanos un poco más (mínimo 10 caracteres)")
+    .min(10, "Cuéntanos un poco más (mínimo 10 caracteres)")
     .max(4000),
   orderNumberInput: z
     .string()
@@ -57,7 +57,7 @@ export const createTicketSchema = z.object({
 export type CreateTicketInput = z.infer<typeof createTicketSchema>;
 
 export const supportMessageSchema = z.object({
-  body: z.string().trim().min(1, "Escribí un mensaje").max(4000),
+  body: z.string().trim().min(1, "Escribe un mensaje").max(4000),
 });
 
 export const supportTicketUpdateSchema = z.object({

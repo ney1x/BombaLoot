@@ -2,7 +2,7 @@
 
 Tienda en línea de códigos digitales y recargas para videojuegos (Valorant, Roblox, League of Legends, Overwatch) en Colombia. El cliente paga y recibe su código **automáticamente** apenas se confirma el pago, sin necesidad de crear cuenta.
 
-🔗 **En vivo:** [bombaloot.vercel.app](https://bombaloot.vercel.app) — pagos reales en producción con Wompi y PayPal.
+🔗 **En vivo:** [bombaloot.com](https://bombaloot.com) — pagos reales en producción con Wompi y PayPal.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · PostgreSQL (Neon) · Drizzle ORM · Zod · Wompi · PayPal · Resend · Vercel · Vitest
 

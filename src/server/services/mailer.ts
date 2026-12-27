@@ -145,16 +145,16 @@ export function adminInviteEmail(acceptUrl: string): EmailContent {
   const text = [
     "Te invitaron a administrar BombaLoot.",
     "",
-    `Iniciá sesión (o creá una cuenta) con este mismo email y abrí este link para aceptar (vence en 7 días): ${acceptUrl}`,
+    `Inicia sesión (o crea una cuenta) con este mismo email y abre este link para aceptar (vence en 7 días): ${acceptUrl}`,
     "",
-    "Si no esperabas esta invitación, podés ignorar este correo — no pasa nada hasta que se acepte.",
+    "Si no esperabas esta invitación, puedes ignorar este correo — no pasa nada hasta que se acepte.",
   ].join("\n");
   const html = emailShell(
     [
       `<p>Te invitaron a administrar <strong>BombaLoot</strong>.</p>`,
-      `<p>Iniciá sesión (o creá una cuenta) con este mismo email para aceptar. El link vence en 7 días.</p>`,
+      `<p>Inicia sesión (o crea una cuenta) con este mismo email para aceptar. El link vence en 7 días.</p>`,
       emailButton(acceptUrl, "Aceptar invitación"),
-      `<p style="color:${BRAND.inkSoft};font-size:13px;">Si no esperabas esta invitación, podés ignorar este correo — no pasa nada hasta que se acepte.</p>`,
+      `<p style="color:${BRAND.inkSoft};font-size:13px;">Si no esperabas esta invitación, puedes ignorar este correo — no pasa nada hasta que se acepte.</p>`,
     ].join(""),
   );
   return { text, html };
@@ -164,16 +164,16 @@ export function passwordResetEmail(resetUrl: string): EmailContent {
   const text = [
     "Pediste restablecer tu contraseña en BombaLoot.",
     "",
-    `Abrí este link para elegir una nueva (vence en 30 minutos): ${resetUrl}`,
+    `Abre este link para elegir una nueva (vence en 30 minutos): ${resetUrl}`,
     "",
-    "Si no fuiste vos, ignorá este correo — tu contraseña actual sigue funcionando.",
+    "Si no fuiste tú, ignora este correo — tu contraseña actual sigue funcionando.",
   ].join("\n");
   const html = emailShell(
     [
       `<p>Pediste restablecer tu contraseña en <strong>BombaLoot</strong>.</p>`,
       `<p>Este link vence en 30 minutos.</p>`,
       emailButton(resetUrl, "Elegir nueva contraseña"),
-      `<p style="color:${BRAND.inkSoft};font-size:13px;">Si no fuiste vos, ignorá este correo — tu contraseña actual sigue funcionando.</p>`,
+      `<p style="color:${BRAND.inkSoft};font-size:13px;">Si no fuiste tú, ignora este correo — tu contraseña actual sigue funcionando.</p>`,
     ].join(""),
   );
   return { text, html };
@@ -257,9 +257,9 @@ export function codesDeliveredEmail(orderNumber: string, codes: DeliveredCodeFor
     "",
     ...lines,
     "",
-    "Guardalos en un lugar seguro — cada uno es de un solo uso y no los compartas con nadie.",
+    "Guárdalos en un lugar seguro — cada uno es de un solo uso y no los compartas con nadie.",
     "",
-    "Podés volver a verlos cuando quieras en tu pedido, en BombaLoot.",
+    "Puedes volver a verlos cuando quieras en tu pedido, en BombaLoot.",
   ].join("\n");
 
   const codeRows = codes
@@ -276,8 +276,8 @@ export function codesDeliveredEmail(orderNumber: string, codes: DeliveredCodeFor
     [
       `<p>Tu pedido <strong>#${escapeHtml(orderNumber)}</strong> ya está confirmado. Estos son tus códigos:</p>`,
       codeRows,
-      `<p style="color:${BRAND.inkSoft};font-size:13px;">Guardalos en un lugar seguro — cada uno es de un solo uso y no los compartas con nadie.</p>`,
-      `<p style="color:${BRAND.inkSoft};font-size:13px;">Podés volver a verlos cuando quieras en tu pedido, en BombaLoot.</p>`,
+      `<p style="color:${BRAND.inkSoft};font-size:13px;">Guárdalos en un lugar seguro — cada uno es de un solo uso y no los compartas con nadie.</p>`,
+      `<p style="color:${BRAND.inkSoft};font-size:13px;">Puedes volver a verlos cuando quieras en tu pedido, en BombaLoot.</p>`,
     ].join(""),
   );
   return { text, html };

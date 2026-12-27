@@ -301,7 +301,7 @@ async function validateDiscountCode(
   lockForUpdate: boolean,
 ): Promise<{ rule: DiscountRuleForRedemption; amountCop: number }> {
   const normalized = params.code.trim().toUpperCase();
-  if (!normalized) throw new DiscountCodeInvalidError("Ingresá un código de descuento.");
+  if (!normalized) throw new DiscountCodeInvalidError("Ingresa un código de descuento.");
 
   const { rows } = (await db.execute(sql`
     SELECT id, kind, value, scope, scope_ref, min_subtotal_cop, starts_at, ends_at,

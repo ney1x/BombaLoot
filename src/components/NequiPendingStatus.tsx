@@ -55,9 +55,9 @@ export function NequiPendingStatus() {
           </span>
         </div>
 
-        <h1>Aprobá el pago en tu app Nequi</h1>
+        <h1>Aprueba el pago en tu app Nequi</h1>
         <p className={paymentStyles.subtitle}>
-          Te mandamos una notificación — abrí Nequi y confirmá la transacción. Esta pantalla se
+          Te mandamos una notificación — abre Nequi y confirma la transacción. Esta pantalla se
           actualiza sola apenas respondas, no cierres ni recargues.
         </p>
 

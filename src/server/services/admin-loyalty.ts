@@ -104,7 +104,7 @@ async function assertThresholdFree(tx: Db, minPurchases: number, excludeId?: str
   const conflict = rows[0];
   if (conflict) {
     throw new DuplicateLoyaltyTierError(
-      `El nivel "${conflict.name}" (${conflict.id}) ya usa ${minPurchases} compras mínimas — elegí otro umbral.`,
+      `El nivel "${conflict.name}" (${conflict.id}) ya usa ${minPurchases} compras mínimas — elige otro umbral.`,
     );
   }
 }

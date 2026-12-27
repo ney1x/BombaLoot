@@ -26,7 +26,7 @@ export default async function AccountSupportPage() {
         <EmptyState
           icon={HeadsetIcon}
           title="Todavía no abriste ninguna solicitud"
-          body="Si tenés un problema con una compra, contanos qué pasó desde Ayuda."
+          body="Si tienes un problema con una compra, cuéntanos qué pasó desde Ayuda."
           actionHref="/ayuda"
           actionLabel="Ir a Ayuda"
         />

@@ -184,7 +184,7 @@ export function AccountOrderDetail({ orderId }: { orderId: string }) {
           <div>
             <h3>El pago no pudo confirmarse</h3>
             <p>
-              No te cobramos nada por este pedido. Podés intentarlo de nuevo desde el catálogo o
+              No te cobramos nada por este pedido. Puedes intentarlo de nuevo desde el catálogo o
               escribirnos si el problema persiste.
             </p>
           </div>
@@ -207,8 +207,8 @@ export function AccountOrderDetail({ orderId }: { orderId: string }) {
           <div>
             <h3>Tu código no está disponible temporalmente</h3>
             <p>
-              Hubo un problema al asignarlo. Ya lo estamos revisando — si en unas horas seguís sin
-              verlo, <Link href="/ayuda">contactá a soporte</Link> con el número de este
+              Hubo un problema al asignarlo. Ya lo estamos revisando — si en unas horas sigues sin
+              verlo, <Link href="/ayuda">contacta a soporte</Link> con el número de este
               pedido.
             </p>
           </div>

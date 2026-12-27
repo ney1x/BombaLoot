@@ -134,7 +134,7 @@ export function CheckoutView() {
       <EmptyState
         icon={CartEmptyIcon}
         title="Tu carrito está vacío"
-        body="Agregá al menos un producto desde el catálogo para continuar con el pago."
+        body="Agrega al menos un producto desde el catálogo para continuar con el pago."
         actionHref="/catalogo"
         actionLabel="Explorar catálogo"
       />
@@ -179,7 +179,7 @@ export function CheckoutView() {
 
       const body = await response.json();
       if (!response.ok) {
-        throw new Error(body.error ?? "No pudimos crear tu pedido. Intentá de nuevo.");
+        throw new Error(body.error ?? "No pudimos crear tu pedido. Intenta de nuevo.");
       }
 
       const order = body.order as {
@@ -221,7 +221,7 @@ export function CheckoutView() {
         });
         const nequiBody = await nequiResponse.json();
         if (!nequiResponse.ok) {
-          throw new Error(nequiBody.error ?? "No pudimos iniciar el pago con Nequi. Intentá de nuevo.");
+          throw new Error(nequiBody.error ?? "No pudimos iniciar el pago con Nequi. Intenta de nuevo.");
         }
         router.push(`/checkout/resultado/${nequiBody.paymentIntentId}`);
         return;
@@ -229,7 +229,7 @@ export function CheckoutView() {
 
       router.push("/checkout/pago");
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "No pudimos crear tu pedido. Intentá de nuevo.");
+      setSubmitError(error instanceof Error ? error.message : "No pudimos crear tu pedido. Intenta de nuevo.");
       setSubmitting(false);
     }
   }
@@ -264,7 +264,7 @@ export function CheckoutView() {
         {hasStockIssue && (
           <InlineBanner tone="bad" icon={<AlertIcon />} title="Uno o más productos cambiaron de disponibilidad">
             <p>
-              Ajustá tu pedido antes de continuar — no te vamos a cobrar nada hasta que esté
+              Ajusta tu pedido antes de continuar — no te vamos a cobrar nada hasta que esté
               resuelto. <Link href="/carrito">Ir al carrito →</Link>
             </p>
           </InlineBanner>
@@ -305,7 +305,7 @@ export function CheckoutView() {
             <h2>Tu reserva expiró</h2>
             <p>
               Los códigos de tu pedido volvieron a estar disponibles para otros compradores.
-              Volvé al carrito para reservarlos de nuevo — no te cobramos nada por este intento.
+              Vuelve al carrito para reservarlos de nuevo — no te cobramos nada por este intento.
             </p>
             <Link href="/carrito" className="btn btnPrimary">
               Volver al carrito
@@ -477,7 +477,7 @@ export function CheckoutView() {
             {submitting ? "Redirigiendo…" : "Continuar al pago"}
           </button>
           <p className={styles.terms}>
-            Al continuar aceptás nuestras{" "}
+            Al continuar aceptas nuestras{" "}
             <Link href="/terminos#reembolsos">condiciones de compra y reembolsos</Link>.
           </p>
 

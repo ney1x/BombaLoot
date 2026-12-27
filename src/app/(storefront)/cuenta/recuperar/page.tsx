@@ -25,7 +25,7 @@ export default function RecuperarPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error ?? "No pudimos procesar la solicitud. Probá de nuevo.");
+        setError(data.error ?? "No pudimos procesar la solicitud. Prueba de nuevo.");
         setStatus("idle");
         return;
       }
@@ -34,16 +34,16 @@ export default function RecuperarPage() {
       // siempre con el mismo mensaje genérico.
       setStatus("sent");
     } catch {
-      setError("No pudimos conectarnos. Probá de nuevo en un momento.");
+      setError("No pudimos conectarnos. Prueba de nuevo en un momento.");
       setStatus("idle");
     }
   }
 
   if (status === "sent") {
     return (
-      <AuthLayout title="Sumá beneficios con tu cuenta">
+      <AuthLayout title="Suma beneficios con tu cuenta">
         <div className={styles.eyebrow}>Recuperar contraseña</div>
-        <h2 className={styles.heading}>Revisá tu correo</h2>
+        <h2 className={styles.heading}>Revisa tu correo</h2>
         <p className={styles.formSuccess}>
           <CheckIcon />
           Si existe una cuenta con ese email, te enviamos instrucciones para elegir una
@@ -57,7 +57,7 @@ export default function RecuperarPage() {
   }
 
   return (
-    <AuthLayout title="Sumá beneficios con tu cuenta">
+    <AuthLayout title="Suma beneficios con tu cuenta">
       <div className={styles.eyebrow}>Recuperar contraseña</div>
       <h2 className={styles.heading}>¿Olvidaste tu contraseña?</h2>
       <p className={styles.switchLine}>

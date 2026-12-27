@@ -188,7 +188,7 @@ function ErrorResult() {
       tone="warn"
       icon={<AlertIcon />}
       title="Algo salió mal"
-      subtitle="Tuvimos un problema inesperado al procesar tu pago. No es necesario que hagas nada más por ahora — podés intentarlo de nuevo o escribirnos."
+      subtitle="Tuvimos un problema inesperado al procesar tu pago. No es necesario que hagas nada más por ahora — puedes intentarlo de nuevo o escribirnos."
     >
       {checkout && <p className={styles.reference}>Referencia: {checkout.id}</p>}
 

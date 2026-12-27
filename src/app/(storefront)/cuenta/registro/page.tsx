@@ -44,7 +44,7 @@ function RegistroForm() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error ?? "No pudimos crear tu cuenta. Probá de nuevo.");
+        setError(data.error ?? "No pudimos crear tu cuenta. Prueba de nuevo.");
         return;
       }
 
@@ -63,18 +63,18 @@ function RegistroForm() {
       router.push("/cuenta");
       router.refresh();
     } catch {
-      setError("No pudimos conectarnos. Probá de nuevo en un momento.");
+      setError("No pudimos conectarnos. Prueba de nuevo en un momento.");
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <AuthLayout title="Sumá beneficios con tu cuenta">
+    <AuthLayout title="Suma beneficios con tu cuenta">
       <div className={styles.eyebrow}>Nuevo por acá</div>
       <h2 className={styles.heading}>Crear cuenta</h2>
       <p className={styles.switchLine}>
-        ¿Ya tenés cuenta? <Link href="/cuenta/login">Iniciá sesión</Link>
+        ¿Ya tienes cuenta? <Link href="/cuenta/login">Inicia sesión</Link>
       </p>
 
       {error && (
@@ -120,7 +120,7 @@ function RegistroForm() {
         </button>
       </form>
 
-      <div className={styles.divider}>o continuá con</div>
+      <div className={styles.divider}>o continúa con</div>
 
       <a href={googleHref} className={styles.socialBtn}>
         <GoogleIcon />

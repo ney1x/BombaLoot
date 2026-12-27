@@ -33,10 +33,10 @@ export function EmailConfirmModal({
         <span className={styles.icon}>
           <MailIcon />
         </span>
-        <h2 id="email-confirm-title">Confirmá tu email</h2>
+        <h2 id="email-confirm-title">Confirma tu email</h2>
         <p className={styles.email}>{email}</p>
         <p className={styles.hint}>
-          <AlertIcon /> Con este email identificamos tu pedido. Revisá que esté bien escrito antes
+          <AlertIcon /> Con este email identificamos tu pedido. Revisa que esté bien escrito antes
           de continuar.
         </p>
         <div className={styles.actions}>

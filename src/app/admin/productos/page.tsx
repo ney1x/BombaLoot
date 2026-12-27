@@ -21,7 +21,7 @@ export default async function AdminProductsPage() {
           <h1 className={shared.title}>Productos</h1>
           <p className={shared.subtitle}>{products.length} producto(s) — activos e inactivos</p>
           <p className={shared.subtitle}>
-            Para triage de stock (qué está agotado, en qué orden) usá <Link href="/admin/inventario">Inventario</Link>.
+            Para triage de stock (qué está agotado, en qué orden) usa <Link href="/admin/inventario">Inventario</Link>.
           </p>
         </div>
         {canEdit && (

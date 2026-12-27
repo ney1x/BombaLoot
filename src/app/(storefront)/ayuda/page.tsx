@@ -8,7 +8,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
   title: "Ayuda y soporte | BombaLoot",
-  description: "Contactá a soporte de BombaLoot — abrí un ticket por tu pedido, tu código o tu cuenta.",
+  description: "Contacta a soporte de BombaLoot — abre un ticket por tu pedido, tu código o tu cuenta.",
   path: "/ayuda",
 });
 
@@ -18,7 +18,7 @@ export default function AyudaPage() {
       <Breadcrumb items={[{ name: "Home", path: "" }, { name: "Ayuda", path: "/ayuda" }]} />
       <h1>Ayuda</h1>
       <p className={styles.intro}>
-        ¿Problema con una compra puntual? Contanos qué pasó y seguí la conversación con soporte
+        ¿Problema con una compra puntual? Cuéntanos qué pasó y sigue la conversación con soporte
         acá mismo — sin necesidad de cuenta.
       </p>
 

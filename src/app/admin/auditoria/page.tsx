@@ -157,8 +157,8 @@ export default async function AdminAuditPage({
       {hitCap && oldest && (
         <div className={shared.formMsg} data-tone="warn" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <span>
-            Se llegó al límite de {filters.limit} eventos mostrados — puede haber más antiguos sin listar. Angostá
-            el filtro por fecha o seguí a los anteriores.
+            Se llegó al límite de {filters.limit} eventos mostrados — puede haber más antiguos sin listar. Acota
+            el filtro por fecha o sigue a los anteriores.
           </span>
           <Link href={`/admin/auditoria?${olderParams.toString()}`} className={shared.btnSmall}>
             Ver eventos anteriores →

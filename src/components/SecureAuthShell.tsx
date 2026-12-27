@@ -33,7 +33,7 @@ export function SecureAuthShell({ children }: { children: ReactNode }) {
       </div>
 
       <p className={styles.legal}>
-        Al iniciar sesión confirmás que leíste y aceptás las{" "}
+        Al iniciar sesión confirmas que leíste y aceptas las{" "}
         <Link href="/terminos#reembolsos">condiciones de compra</Link>. Cómo tratamos tus datos personales
         está en la <Link href="/privacidad">política de privacidad</Link>.
       </p>

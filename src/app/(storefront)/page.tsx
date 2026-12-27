@@ -4,7 +4,6 @@ import { GameShowcase } from "@/components/GameShowcase";
 import { HeroRotator } from "@/components/HeroRotator";
 import { HowItWorks } from "@/components/HowItWorks";
 import { ProductTile } from "@/components/ProductTile";
-import { TrustStrip } from "@/components/TrustStrip";
 import { toStoreProduct } from "@/lib/catalog-mapper";
 import { GAMES, sortForHero, type GameId } from "@/lib/products";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
@@ -36,12 +35,20 @@ export default async function Home() {
     }),
   ) as Record<GameId, number | null>;
 
+  // "840 · 1050 Robux" — lo que se vende hoy de cada juego, agotado o no.
+  const denominationsByGame = Object.fromEntries(
+    GAMES.map((game) => {
+      const own = products.filter((p) => p.gameId === game.id);
+      return [game.id, own.length > 0 ? `${own.map((p) => p.denomination).join(" · ")} ${own[0].unit}` : null];
+    }),
+  ) as Record<GameId, string | null>;
+
   return (
     <div className={styles.shell}>
       {/* Organization/WebSite — solo acá, no en cada página (ver el comentario en lib/seo.ts). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: organizationJsonLd() }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: websiteJsonLd() }} />
-      <main className={styles.main}>
+      <main>
         <HeroRotator
           products={heroProducts}
           gameImages={Object.fromEntries(heroMap)}
@@ -49,55 +56,42 @@ export default async function Home() {
           priceEstimate={priceEstimate}
         />
 
-        <section className={styles.section}>
-          <div className={styles.sectionHead}>
-            <div>
-              <p className={styles.kicker}>01 · Catálogo</p>
-              <h2>Elegí tu juego</h2>
-            </div>
-          </div>
-          <GameShowcase
-            gameImages={Object.fromEntries(showcaseMap)}
-            startingPriceByGame={startingPriceByGame}
-            priceEstimate={priceEstimate}
-            prefetch={false}
-          />
-        </section>
+        <GameShowcase
+          gameImages={Object.fromEntries(showcaseMap)}
+          startingPriceByGame={startingPriceByGame}
+          denominationsByGame={denominationsByGame}
+          priceEstimate={priceEstimate}
+          prefetch={false}
+        />
 
-        <section className={styles.section}>
-          <div className={styles.sectionHead}>
-            <div>
-              <p className={styles.kicker}>02 · Elegí en vivo</p>
+        <div className={styles.main}>
+          <section className={styles.section}>
+            <div className={styles.sectionHead}>
               <h2>Denominaciones disponibles</h2>
+              <Link href="/catalogo" className={styles.sectionLink}>
+                Ver catálogo completo →
+              </Link>
             </div>
-            <Link href="/catalogo" className={styles.sectionLink}>
-              Ver catálogo completo →
-            </Link>
-          </div>
-          <div className={styles.productGrid}>
-            {catalogPreview.map((product, index) => (
-              <ProductTile
-                product={product}
-                prefetch={false}
-                index={index}
-                priceEstimate={priceEstimate}
-                key={product.id}
-              />
-            ))}
-          </div>
-        </section>
+            <div className={styles.productGrid}>
+              {catalogPreview.map((product, index) => (
+                <ProductTile
+                  product={product}
+                  prefetch={false}
+                  index={index}
+                  priceEstimate={priceEstimate}
+                  key={product.id}
+                />
+              ))}
+            </div>
+          </section>
 
-        <TrustStrip />
-
-        <section className={`${styles.section} ${styles.stepsSection}`} id="como-funciona">
-          <div className={styles.sectionHead}>
-            <div>
-              <p className={styles.kicker}>03 · Proceso</p>
+          <section className={`${styles.section} ${styles.stepsSection}`} id="como-funciona">
+            <div className={styles.sectionHead}>
               <h2>Cómo funciona</h2>
             </div>
-          </div>
-          <HowItWorks />
-        </section>
+            <HowItWorks />
+          </section>
+        </div>
       </main>
     </div>
   );

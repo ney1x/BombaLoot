@@ -274,7 +274,7 @@ export function SupportConversation({ ticketId }: { ticketId: string }) {
           <div key={m.id} className={`${styles.message} ${m.senderType === "CUSTOMER" ? styles.customer : styles.admin}`}>
             {m.body}
             <span className={styles.messageMeta}>
-              {m.senderType === "ADMIN" ? "Soporte" : "Vos"} ·{" "}
+              {m.senderType === "ADMIN" ? "Soporte" : "Tú"} ·{" "}
               {new Date(m.createdAt).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" })}
             </span>
           </div>
@@ -297,12 +297,12 @@ export function SupportConversation({ ticketId }: { ticketId: string }) {
       </div>
 
       {closed ? (
-        <p className={styles.closedNote}>Esta conversación está cerrada. Si necesitás algo más, creá una nueva desde Ayuda.</p>
+        <p className={styles.closedNote}>Esta conversación está cerrada. Si necesitas algo más, crea una nueva desde Ayuda.</p>
       ) : (
         <form className={styles.replyForm} onSubmit={handleReply}>
           <textarea
             className={styles.textarea}
-            placeholder="Escribí tu respuesta…"
+            placeholder="Escribe tu respuesta…"
             value={reply}
             onChange={(e) => {
               setReply(e.target.value);

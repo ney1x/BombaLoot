@@ -59,7 +59,7 @@ export function AdminPayoutForm({ admins }: { admins: { id: string; label: strin
   return (
     <form onSubmit={handleSubmit} className={shared.card} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <p className={shared.subtitle} style={{ marginTop: 0 }}>
-        Registrar pago a un admin — anotá la transferencia después de hacerla. Para corregir un error, cargá el
+        Registrar pago a un admin — anota la transferencia después de hacerla. Para corregir un error, carga el
         mismo monto en negativo.
       </p>
       {error && (

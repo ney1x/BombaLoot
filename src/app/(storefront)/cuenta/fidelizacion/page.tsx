@@ -24,8 +24,8 @@ export default async function FidelizacionPage() {
       <div className={accountStyles.pageHead}>
         <h1>Fidelización</h1>
         <p>
-          Ya no es un % que se aplica solo — cada nivel te da un cupón de un solo uso en tu cuenta. Vos elegís en
-          qué pedido lo usás.
+          Ya no es un % que se aplica solo — cada nivel te da un cupón de un solo uso en tu cuenta. Tú eliges en
+          qué pedido lo usas.
         </p>
       </div>
 
@@ -39,7 +39,7 @@ export default async function FidelizacionPage() {
         </div>
         {coupons.available.length === 0 ? (
           <p className={styles.couponEmpty}>
-            Todavía no tenés cupones sin usar. Se otorgan solos al cruzar un nivel nuevo — no hay que reclamarlos.
+            Todavía no tienes cupones sin usar. Se otorgan solos al cruzar un nivel nuevo — no hay que reclamarlos.
           </p>
         ) : (
           <div className={styles.couponList}>

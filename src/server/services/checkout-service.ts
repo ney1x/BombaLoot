@@ -317,10 +317,10 @@ export async function checkoutCart(pool: Pool, params: CheckoutParams): Promise<
   await assertIpNotBlocked(pool, ip, { userAgent, action: "checkout" });
 
   if (loyaltyCouponId && discountCode) {
-    throw new LoyaltyCouponInvalidError("No podés usar un cupón de fidelización junto con un código de descuento.");
+    throw new LoyaltyCouponInvalidError("No puedes usar un cupón de fidelización junto con un código de descuento.");
   }
   if (loyaltyCouponId && owner.type !== "user") {
-    throw new LoyaltyCouponInvalidError("Iniciá sesión para usar un cupón de fidelización.");
+    throw new LoyaltyCouponInvalidError("Inicia sesión para usar un cupón de fidelización.");
   }
 
   if (!idempotencyKey || idempotencyKey.trim().length < 8) {

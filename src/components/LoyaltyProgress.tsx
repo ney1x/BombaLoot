@@ -38,7 +38,7 @@ export function LoyaltyProgress({
 
       {availableCoupons > 0 && (
         <p className={styles.couponNote}>
-          Tenés <b>{availableCoupons}</b> cupón{availableCoupons === 1 ? "" : "es"} de fidelización sin usar — elegís
+          Tienes <b>{availableCoupons}</b> cupón{availableCoupons === 1 ? "" : "es"} de fidelización sin usar — eliges
           cuándo aplicarlo en el checkout.
         </p>
       )}

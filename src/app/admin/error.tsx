@@ -34,7 +34,7 @@ export default function AdminError({ error, reset }: { error: Error & { digest?:
       </span>
       <h1 className={styles.title}>Algo falló cargando esta página</h1>
       <p className={styles.subtitle}>
-        El error ya quedó registrado. Podés reintentar — si sigue pasando, es un buen momento para
+        El error ya quedó registrado. Puedes reintentar — si sigue pasando, es un buen momento para
         avisar en el canal técnico.
       </p>
       <button

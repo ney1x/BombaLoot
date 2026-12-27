@@ -54,7 +54,7 @@ export function PerfilView({ user }: { user: AccountShellUser }) {
       setSavedPassword(true);
       setTimeout(() => setSavedPassword(false), 2000);
     } catch {
-      setPasswordError("No pudimos conectarnos. Probá de nuevo en un momento.");
+      setPasswordError("No pudimos conectarnos. Prueba de nuevo en un momento.");
     } finally {
       setSavingPassword(false);
     }

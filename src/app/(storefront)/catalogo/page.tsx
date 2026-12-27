@@ -57,7 +57,7 @@ export default async function CatalogoPage({
             navega sin JS. Como línea de texto, no como fila de pills, para
             no repetir visualmente los chips de filtro de abajo. */}
         <nav aria-label="Juegos disponibles" className={styles.gameLinks}>
-          Explorá por juego:{" "}
+          Explora por juego:{" "}
           {GAMES.map((game) => (
             <Link key={game.id} href={`/catalogo/${game.id}`}>
               {game.label}

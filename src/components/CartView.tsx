@@ -41,7 +41,7 @@ export function CartView() {
       <EmptyState
         icon={CartEmptyIcon}
         title="Tu carrito está vacío"
-        body="Elegí la denominación que necesitás en el catálogo y aparecerá acá, lista para pagar."
+        body="Elige la denominación que necesitas en el catálogo y aparecerá acá, lista para pagar."
         actionHref="/catalogo"
         actionLabel="Explorar catálogo"
       />
@@ -100,8 +100,8 @@ export function CartView() {
         <Link href="/catalogo" className="btn btnQuiet">
           Continuar comprando
         </Link>
-        <p className={styles.guestNote}>Podés pagar como invitado, sin crear cuenta.</p>
-        <p className={styles.guestNote}>¿Tenés un cupón de fidelización o un código de descuento? Se aplican en el checkout.</p>
+        <p className={styles.guestNote}>Puedes pagar como invitado, sin crear cuenta.</p>
+        <p className={styles.guestNote}>¿Tienes un cupón de fidelización o un código de descuento? Se aplican en el checkout.</p>
       </aside>
 
       <div className={styles.mobileBar}>

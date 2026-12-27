@@ -28,7 +28,7 @@ import { writeAudit } from "./audit";
 export const addCodesSchema = z.object({
   codes: z
     .array(z.string().trim().min(3).max(64))
-    .min(1, "Pegá al menos un código")
+    .min(1, "Pega al menos un código")
     .max(500, "Máximo 500 códigos por carga"),
   note: z.string().trim().max(500).optional(),
 });

@@ -24,7 +24,7 @@ export default async function GamesPage() {
           <h1 className={shared.title}>Juegos</h1>
           <p className={shared.subtitle}>
             Banners por juego — hero es el banner grande de Home (1200×1440, vertical), showcase
-            es el panel de &quot;Elegí tu juego&quot; (600×800). Son imágenes independientes.
+            es el panel de &quot;Elige tu juego&quot; (600×800). Son imágenes independientes.
             Dentro de cada lugar, el activo con menor orden es el que se ve. El hero admite elegir
             una denominación puntual: esa imagen se ve solo cuando el rotator muestra ese producto
             — el resto de las denominaciones del juego siguen cayendo al banner &quot;General&quot;.

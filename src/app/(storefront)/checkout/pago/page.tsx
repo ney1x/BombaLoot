@@ -97,14 +97,14 @@ export default function PagoPendientePage() {
         });
         const body = await response.json();
         if (!response.ok) {
-          throw new Error(body.error ?? "No pudimos iniciar el pago. Intentá de nuevo.");
+          throw new Error(body.error ?? "No pudimos iniciar el pago. Intenta de nuevo.");
         }
         const redirectUrl = body.checkoutUrl ?? body.approvalUrl;
         if (!redirectUrl) throw new Error("El proveedor no devolvió una URL de pago.");
         markCheckoutRedirectStarted(session.orderId);
         window.location.href = redirectUrl;
       } catch (err) {
-        setError(err instanceof Error ? err.message : "No pudimos iniciar el pago. Intentá de nuevo.");
+        setError(err instanceof Error ? err.message : "No pudimos iniciar el pago. Intenta de nuevo.");
       }
     })();
   }, [ready, session, router]);

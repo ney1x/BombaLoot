@@ -92,7 +92,7 @@ export function PaymentFeeSettingsForm({
       </p>
       <p className={shared.subtitle}>
         Wompi no manda la comisión real por API (PayPal sí) — este cálculo es un estimado según la tarifa que
-        tengas pactada. Ajustalo si tu plan real es distinto.
+        tengas pactada. Ajústalo si tu plan real es distinto.
       </p>
       {error && (
         <div className={shared.formMsg} data-tone="bad">

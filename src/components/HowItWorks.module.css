@@ -1,118 +1,193 @@
 .steps {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 24px 0 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  gap: 48px;
 }
 
-/*
- * La mecha — conecta el centro del paso 1 al centro del paso 3. En una
- * grilla de 3 columnas iguales esos centros caen en 1/6, 3/6 y 5/6 del
- * ancho, así que la línea corre de 1/6 a 5/6 sin medir nada por JS.
- */
-.fuseLine {
-  position: absolute;
-  top: 20px;
-  left: 16.6667%;
-  right: 16.6667%;
-  height: 2px;
-  background-image: repeating-linear-gradient(
-    to right,
-    var(--border) 0,
-    var(--border) 6px,
-    transparent 6px,
-    transparent 12px
-  );
-}
-
-/* Se prende junto con los nodos — la mecha pasa de gris a encendida. */
-.fuseLine::after {
-  content: "";
+/* Fuera del flujo de la grilla: el canvas cubre la lista entera y las
+   chispas sobresalen. El `inset` es BLEED en HowItWorks.tsx. */
+.canvasHost {
   position: absolute;
   inset: 0;
-  background-image: repeating-linear-gradient(
-    to right,
-    var(--accent) 0,
-    var(--accent) 6px,
-    transparent 6px,
-    transparent 12px
-  );
-  opacity: 0;
-  transition: opacity 0.9s ease-out 0.15s;
+  pointer-events: none;
 }
 
-.ignited .fuseLine::after {
-  opacity: 1;
+.canvas {
+  position: absolute;
+  inset: -60px;
+  width: calc(100% + 120px);
+  height: calc(100% + 120px);
 }
 
 .step {
-  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 12px;
+  gap: 18px;
 }
 
-.stepNum {
+.step > div {
   position: relative;
   z-index: 1;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
+}
+
+.marker {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  /* Los tres comparten la altura de la bomba: así la mecha corre pareja y
+     los títulos arrancan en la misma línea. */
+  margin: 24px 0;
+}
+
+.num {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background: var(--paper);
-  border: 2px solid var(--accent-soft);
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border: 2px solid #b08d57;
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
   transition:
-    border-color 0.4s ease-out,
-    box-shadow 0.4s ease-out;
+    background 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    scale 0.5s var(--ease-out);
+}
+
+:root[data-theme="dark"] .num {
+  background: #0a1220;
+}
+
+.step[data-lit="true"] .num {
+  background: #ffb020;
+  border-color: #ffb020;
+  color: #2b1204;
+  scale: 1.08;
+}
+
+.bombMarker {
+  width: 96px;
+  height: 96px;
+  margin: 0;
+}
+
+/* La marca dibuja la bomba corrida a la izquierda de su viewBox (deja lugar
+   a la mecha): se agranda y se centra sobre el cuerpo. */
+.bomb {
+  position: absolute;
+  width: 122px;
+  height: 122px;
+  left: 2px;
+  top: -22px;
+  transition: opacity 0.06s linear;
+}
+
+.bombMarker .num {
+  background: none;
+  border-color: transparent;
+  color: #f6f1e6;
+  /* El cuerpo redondo queda más abajo que el centro del marcador. */
+  translate: 0 8px;
+}
+
+:root[data-theme="dark"] .bombMarker .num {
+  background: none;
+}
+
+.step[data-lit="true"] .bomb {
+  opacity: 0;
+}
+
+.flash {
+  position: absolute;
+  inset: -40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff1c9 0 30%, #ffb020 55%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.step[data-lit="true"] .flash {
+  animation: flash 0.6s var(--ease-out);
+}
+
+@keyframes flash {
+  from {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* Lo que queda de la bomba: la chispa de cuatro puntas de la marca. */
+.star {
+  position: absolute;
+  inset: -14px;
+  width: 124px;
+  height: 124px;
+  fill: #ffb020;
+  scale: 0;
+  rotate: -60deg;
+}
+
+.step[data-lit="true"] .star {
+  scale: 1;
+  rotate: 0deg;
+  transition:
+    scale 0.7s var(--ease-out),
+    rotate 0.9s var(--ease-out);
+}
+
+.step[data-lit="true"] .bombMarker .num {
+  background: none;
+  border-color: transparent;
+  color: #2b1204;
+  translate: 0 0;
+  scale: 1.2;
 }
 
 .step h3 {
-  font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 700;
-  margin-bottom: 4px;
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: 1.05;
+  margin-bottom: 10px;
 }
 
 .step p {
-  font-size: 13.5px;
+  font-size: 16px;
+  line-height: 1.6;
   color: var(--ink-soft);
-  line-height: 1.5;
-  max-width: 28ch;
+  max-width: 38ch;
 }
 
-/*
- * Encendido: cuando la sección entra en viewport, cada nodo "prende" en
- * secuencia — mismo overshoot elástico que la mecha del logo (Header), no
- * un efecto nuevo. `transition-delay` inline por paso hace la secuencia;
- * acá solo el keyframe del pop.
- */
-.ignited .stepNum {
-  animation: ignite-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent-soft);
+.step a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-@keyframes ignite-pop {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  55% {
-    transform: scale(1.22);
-  }
+.cta {
+  margin-top: 40px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ignited .stepNum {
+  .step[data-lit="true"] .flash {
     animation: none;
   }
 }
@@ -120,43 +195,43 @@
 @media (max-width: 900px) {
   .steps {
     grid-template-columns: 1fr;
-    gap: 30px;
-  }
-
-  .fuseLine {
-    top: 40px;
-    bottom: 40px;
-    left: 19px;
-    right: auto;
-    width: 2px;
-    height: auto;
-    background-image: repeating-linear-gradient(
-      to bottom,
-      var(--border) 0,
-      var(--border) 6px,
-      transparent 6px,
-      transparent 12px
-    );
-  }
-
-  .fuseLine::after {
-    background-image: repeating-linear-gradient(
-      to bottom,
-      var(--accent) 0,
-      var(--accent) 6px,
-      transparent 6px,
-      transparent 12px
-    );
+    gap: 40px;
+    padding-top: 8px;
   }
 
   .step {
     flex-direction: row;
-    align-items: flex-start;
-    text-align: left;
-    gap: 14px;
+    gap: 16px;
   }
 
-  .step p {
-    max-width: none;
+  .marker {
+    flex-shrink: 0;
+    margin: 0 12px;
+  }
+
+  .bombMarker {
+    width: 72px;
+    height: 72px;
+    margin: 0;
+  }
+
+  .bomb {
+    width: 92px;
+    height: 92px;
+    top: -17px;
+  }
+
+  .star {
+    inset: -8px;
+    width: 88px;
+    height: 88px;
+  }
+
+  .step > div {
+    padding-top: 6px;
+  }
+
+  .cta {
+    width: 100%;
   }
 }

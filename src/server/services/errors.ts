@@ -331,7 +331,7 @@ export class RefundOrderMismatchError extends Error {
 export class IpBlockedError extends Error {
   readonly code = "IP_BLOCKED";
   constructor() {
-    super("No pudimos procesar tu solicitud. Si creés que es un error, contactá a soporte.");
+    super("No pudimos procesar tu solicitud. Si crees que es un error, contacta a soporte.");
     this.name = "IpBlockedError";
   }
 }
@@ -365,7 +365,7 @@ export class InvalidAssigneeError extends Error {
 export class SupportOrderNotFoundError extends Error {
   readonly code = "SUPPORT_ORDER_NOT_FOUND";
   constructor(readonly orderNumberInput: string) {
-    super("No encontramos un pedido con ese número. Revisalo e intentá de nuevo.");
+    super("No encontramos un pedido con ese número. Revísalo e intenta de nuevo.");
     this.name = "SupportOrderNotFoundError";
   }
 }

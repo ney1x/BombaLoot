@@ -7,7 +7,7 @@ import { apiErrorToResponse } from "@/server/http/respond";
 import { cancelOrderForFraud } from "@/server/services/admin-orders";
 
 const cancelSchema = z.object({
-  reason: z.string().trim().min(5, "Contá brevemente por qué (mínimo 5 caracteres)").max(500),
+  reason: z.string().trim().min(5, "Cuenta brevemente por qué (mínimo 5 caracteres)").max(500),
 });
 
 /** Solo pedidos PENDING — uno ya pagado va por reembolsos, no por acá (ver `cancelOrderForFraud`). */

@@ -96,7 +96,7 @@ export function apiErrorToResponse(error: unknown): NextResponse {
 
   if (error instanceof RateLimitExceededError) {
     return NextResponse.json(
-      { error: "Demasiados intentos. Probá de nuevo en unos minutos." },
+      { error: "Demasiados intentos. Prueba de nuevo en unos minutos." },
       { status: 429 },
     );
   }
@@ -212,7 +212,7 @@ export function apiErrorToResponse(error: unknown): NextResponse {
     return NextResponse.json({ error: "No hay suficiente disponibilidad para tu pedido." }, { status: 409 });
   }
   if (error instanceof ReservationExpiredError) {
-    return NextResponse.json({ error: "Tu reserva expiró. Volvé a intentar desde el carrito." }, { status: 409 });
+    return NextResponse.json({ error: "Tu reserva expiró. Vuelve a intentar desde el carrito." }, { status: 409 });
   }
   if (error instanceof MissingOwnerError) {
     return NextResponse.json({ error: error.message }, { status: 400 });
@@ -246,7 +246,7 @@ export function apiErrorToResponse(error: unknown): NextResponse {
     // engañoso como "problema nuestro"; esto es más honesto sin filtrar el
     // body crudo de Wompi al cliente.
     return NextResponse.json(
-      { error: "No pudimos iniciar el pago con Nequi. Revisá el número e intentá de nuevo." },
+      { error: "No pudimos iniciar el pago con Nequi. Revisa el número e intenta de nuevo." },
       { status: 400 },
     );
   }
@@ -262,5 +262,5 @@ export function apiErrorToResponse(error: unknown): NextResponse {
   }
 
   console.error("[api] error inesperado:", error);
-  return NextResponse.json({ error: "Algo salió mal. Intentá de nuevo." }, { status: 500 });
+  return NextResponse.json({ error: "Algo salió mal. Intenta de nuevo." }, { status: 500 });
 }

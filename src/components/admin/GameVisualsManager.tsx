@@ -57,7 +57,7 @@ export interface GameProductOption {
 
 const PLACEMENT_LABEL: Record<GameVisualPlacement, string> = {
   hero: "Hero de Home (1200×1440)",
-  showcase: "Elegí tu juego (600×800)",
+  showcase: "Elige tu juego (600×800)",
   catalog: "Catálogo del juego (680×680, fallback)",
 };
 

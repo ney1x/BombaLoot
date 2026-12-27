@@ -16,10 +16,12 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "publicar": "node scripts/publicar.mjs"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.0",
+    "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.8.0",
     "@vercel/speed-insights": "^2.0.0",
     "drizzle-orm": "^0.45.2",

@@ -15,6 +15,9 @@
 .shell {
   background: var(--paper);
   color: var(--ink);
+  /* Las chispas de "Cómo funciona" salen de su columna; `clip` y no `hidden`
+     para no crear un contenedor de scroll. */
+  overflow-x: clip;
 }
 
 :root[data-theme="dark"] .shell {
@@ -36,12 +39,9 @@
 }
 
 .stepsSection {
-  /* Más ajustado que el ritmo de entrada de 46px del resto (deliberado:
-     TrustStrip y "Cómo funciona" son las dos secciones de confianza,
-     van agrupadas) pero ya no el 16px accidental de antes. */
-  padding-top: 32px;
-  padding-bottom: 64px;
-  border-top: 1px solid var(--border);
+  padding-bottom: 72px;
+  /* El botón "Cómo funciona" del hero salta acá: deja aire bajo el header fijo. */
+  scroll-margin-top: 48px;
 }
 
 .sectionHead {
@@ -50,17 +50,6 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 22px;
-}
-
-.kicker {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin-bottom: 6px;
-  font-variant-numeric: tabular-nums;
 }
 
 .sectionHead h2 {

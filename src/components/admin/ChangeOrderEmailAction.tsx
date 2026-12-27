@@ -66,8 +66,8 @@ export function ChangeOrderEmailAction({ orderId }: { orderId: string }) {
       style={{ display: "flex", flexDirection: "column", gap: 10 }}
     >
       <span>
-        Pedile a la persona, por el ticket, el número de pedido y el email con el que compró — el sistema los
-        compara contra el pedido real antes de aplicar el cambio. No los completes vos de memoria.
+        Pídele a la persona, por el ticket, el número de pedido y el email con el que compró — el sistema los
+        compara contra el pedido real antes de aplicar el cambio. No los completes tú de memoria.
       </span>
       <div className={shared.field}>
         <label htmlFor="confirm-order-number">Número de pedido que dio la persona</label>
@@ -86,7 +86,7 @@ export function ChangeOrderEmailAction({ orderId }: { orderId: string }) {
           type="email"
           value={confirmCurrentEmail}
           onChange={(e) => setConfirmCurrentEmail(e.target.value)}
-          placeholder="vos@email.com"
+          placeholder="tu@email.com"
           required
         />
       </div>
