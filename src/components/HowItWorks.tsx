@@ -184,7 +184,7 @@ export function HowItWorks() {
               >
                 {isBomb && (
                   <>
-                    <BombLootMark bare className={styles.bomb} style={{ transform: "none" }} />
+                    <BombLootMark bare className={styles.bomb} />
                     <span className={styles.flash} />
                     <svg viewBox="-54 -54 108 108" className={styles.star}>
                       <path d="M0 -53 C 8 -20 16 -9 54 0 C 16 9 8 20 0 53 C -8 20 -16 9 -54 0 C -16 -9 -8 -20 0 -53 Z" />

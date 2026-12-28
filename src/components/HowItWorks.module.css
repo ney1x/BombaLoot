@@ -85,13 +85,16 @@
 }
 
 /* La marca dibuja la bomba corrida a la izquierda de su viewBox (deja lugar
-   a la mecha): se agranda y se centra sobre el cuerpo. */
-.bomb {
+   a la mecha): se agranda y se centra sobre el cuerpo. El selector doble es
+   necesario: con `.bomb` solo empata en especificidad con `.mark` de
+   BombLootMark, y el orden de los CSS cambia entre dev y build. */
+.bombMarker .bomb {
   position: absolute;
   width: 122px;
   height: 122px;
   left: 2px;
   top: -22px;
+  transform: none;
   transition: opacity 0.06s linear;
 }
 
@@ -215,7 +218,7 @@
     margin: 0;
   }
 
-  .bomb {
+  .bombMarker .bomb {
     width: 92px;
     height: 92px;
     top: -17px;
