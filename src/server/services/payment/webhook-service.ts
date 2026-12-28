@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { Pool } from "pg";
 import { createDb, withTransaction, type Db, type TxDb } from "../../db/client";
@@ -20,7 +21,7 @@ import {
   type PaypalWebhookHeaders,
 } from "./paypal-client";
 import { WebhookAmountMismatchError, WebhookCurrencyMismatchError } from "./errors";
-import { createRefundRequest } from "./refund-service";
+import { insertRefundRequest } from "./refund-service";
 import { paymentUnavailableEmail, sendMail } from "../mailer";
 import { estimateWompiFeeCop, getPaymentFeeSettings } from "../payment-fee-settings";
 
@@ -77,52 +78,56 @@ interface RecordEventParams {
 }
 
 /**
- * INSERT con `UNIQUE(provider, event_id)` — la barrera real contra webhooks
- * duplicados/reenviados. `inserted: false` significa "ya lo vimos", y el
- * llamador responde 200 sin reprocesar nada (Caso D del diseño).
+ * Registra el evento y decide si hay que procesarlo. Solo un evento ya
+ * `PROCESSED` cuenta como duplicado (`isDuplicate: true` → el llamador
+ * responde 200 sin reprocesar, Caso D del diseño). Si quedó en cualquier
+ * otro estado (falló la reconsulta, lanzó a mitad de camino, no era final),
+ * la entrega nueva retoma la misma fila: si no, el reintento del proveedor
+ * se descartaría y el pago aprobado no se aplicaría.
+ *
+ * Dos entregas simultáneas pueden procesarse a la vez; quien impide
+ * acreditar dos veces es `applyApprovedPayment` (FOR UPDATE + estados
+ * terminales), no este registro.
  */
 async function recordWebhookEvent(
   pool: Pool,
   params: RecordEventParams,
-): Promise<{ id: number; inserted: boolean }> {
-  const db = createDb(pool);
-  try {
-    const { rows } = await run(
-      db,
-      sql`
-        INSERT INTO payment_events (payment_intent_id, provider, event_id, event_type, status, signature_valid, payload)
-        VALUES (${params.paymentIntentId ?? null}::uuid, ${params.provider}, ${params.eventId}, ${params.eventType}, 'RECEIVED', ${params.signatureValid}, ${JSON.stringify(params.payload)}::jsonb)
-        RETURNING id
-      `,
-    );
-    return { id: Number(rows[0].id), inserted: true };
-  } catch (error) {
-    if (isDuplicateEvent(error)) {
-      const { rows } = await run(
-        db,
-        sql`SELECT id FROM payment_events WHERE provider = ${params.provider} AND event_id = ${params.eventId}`,
-      );
-      return { id: Number(rows[0]?.id ?? 0), inserted: false };
-    }
-    throw error;
-  }
+): Promise<{ id: number; isDuplicate: false } | { isDuplicate: true }> {
+  const { rows } = await run(
+    createDb(pool),
+    sql`
+      INSERT INTO payment_events (payment_intent_id, provider, event_id, event_type, status, signature_valid, payload)
+      VALUES (${params.paymentIntentId ?? null}::uuid, ${params.provider}, ${params.eventId}, ${params.eventType}, 'RECEIVED', ${params.signatureValid}, ${JSON.stringify(params.payload)}::jsonb)
+      ON CONFLICT (provider, event_id) DO UPDATE
+         SET event_type = EXCLUDED.event_type, status = EXCLUDED.status,
+             signature_valid = EXCLUDED.signature_valid, payload = EXCLUDED.payload,
+             error_message = NULL, processed_at = NULL, received_at = now()
+       WHERE payment_events.status <> 'PROCESSED'
+      RETURNING id
+    `,
+  );
+  return rows[0] ? { id: Number(rows[0].id), isDuplicate: false } : { isDuplicate: true };
 }
 
-function isDuplicateEvent(error: unknown): boolean {
-  const withPgFields = (c: unknown): c is { code?: string; constraint?: string } =>
-    typeof c === "object" && c !== null;
-  for (const candidate of [error, (error as { cause?: unknown } | undefined)?.cause]) {
-    if (withPgFields(candidate) && candidate.code === "23505" && candidate.constraint?.includes("payment_events_provider_event")) {
-      return true;
-    }
-  }
-  return false;
+/**
+ * Clave para eventos que no se pueden atribuir a un id del proveedor. El id
+ * que trae un body sin firma válida no es confiable: guardarlo tal cual
+ * ocuparía el lugar del evento legítimo. El hash del body agrupa los
+ * reenvíos idénticos en una sola fila.
+ */
+function untrustedEventId(prefix: "unsigned" | "no-transaction", rawBody: string): string {
+  return `${prefix}:${createHash("sha256").update(rawBody).digest("hex")}`;
 }
 
+/**
+ * `VERIFIED` = confirmado con el proveedor pero todavía sin estado final: no
+ * cuenta como duplicado. `PROCESSED` es definitivo: otra entrega simultánea
+ * que termine después no lo pisa.
+ */
 async function markEventStatus(
   pool: Pool,
   eventId: number,
-  status: "PROCESSED" | "REJECTED" | "ERROR",
+  status: "VERIFIED" | "PROCESSED" | "REJECTED" | "ERROR",
   errorMessage: string | null,
   paymentIntentId?: string,
 ): Promise<void> {
@@ -133,7 +138,7 @@ async function markEventStatus(
       UPDATE payment_events
          SET status = ${status}, error_message = ${errorMessage}, processed_at = now(),
              payment_intent_id = COALESCE(payment_intent_id, ${paymentIntentId ?? null}::uuid)
-       WHERE id = ${eventId}
+       WHERE id = ${eventId} AND status <> 'PROCESSED'
     `,
   );
 }
@@ -149,29 +154,34 @@ interface IntentRow {
   currency: string;
 }
 
-async function findIntentByReference(
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Busca el intent por cualquiera de los identificadores que trae un evento:
+ * nuestro id (el `reference` que le mandamos al proveedor) o `provider_ref`.
+ * Va todo en una sola consulta porque la captura síncrona de PayPal cambia
+ * `provider_ref` de la orden a la captura: buscando uno después del otro, un
+ * webhook simultáneo podría no encontrar ninguno de los dos.
+ */
+async function findIntentByReferences(
   pool: Pool,
-  reference: string,
+  references: string[],
   provider: "WOMPI" | "PAYPAL",
 ): Promise<IntentRow | undefined> {
-  const db = createDb(pool);
-  const byId = await run(
-    db,
-    sql`
-      SELECT id, order_id, status, amount_cop, amount_usd, currency FROM payment_intents
-       WHERE id = ${reference}::uuid AND provider = ${provider}
-    `,
-  );
-  if (byId.rows[0]) return byId.rows[0] as unknown as IntentRow;
+  if (references.length === 0) return undefined;
+  const list = (values: string[]) => sql.join(values.map((value) => sql`${value}`), sql`, `);
+  // Los ids del proveedor no son uuid: compararlos con `id` haría fallar la consulta.
+  const ownIds = references.filter((reference) => UUID_RE.test(reference));
+  const matchesOwnId = ownIds.length > 0 ? sql`id IN (${list(ownIds)})` : sql`false`;
 
-  const byRef = await run(
-    db,
+  const { rows } = await run(
+    createDb(pool),
     sql`
       SELECT id, order_id, status, amount_cop, amount_usd, currency FROM payment_intents
-       WHERE provider_ref = ${reference} AND provider = ${provider}
+       WHERE provider = ${provider} AND (${matchesOwnId} OR provider_ref IN (${list(references)}))
     `,
   );
-  return byRef.rows[0] as unknown as IntentRow | undefined;
+  return rows[0] as unknown as IntentRow | undefined;
 }
 
 /* ────────────────────────── aplicar el resultado del pago ────────────────────────── */
@@ -204,6 +214,11 @@ export interface ApplyPaymentResult {
   delivered: boolean;
 }
 
+interface ApprovalOutcome extends ApplyPaymentResult {
+  /** Solo si el pago se aprobó sin código que entregar: a quién avisarle. */
+  unavailableOrder?: { orderNumber: string; email: string };
+}
+
 /**
  * Núcleo del Caso A y del Caso B/G del diseño. Llamado tanto por los
  * webhooks como por `capturePaypalPayment` (la captura síncrona de PayPal)
@@ -211,24 +226,24 @@ export interface ApplyPaymentResult {
  * tres implementaciones distintas de "qué pasa cuando un pago se aprueba".
  */
 export async function applyApprovedPayment(pool: Pool, details: ApprovedPaymentDetails): Promise<ApplyPaymentResult> {
-  const result = await withTransaction(pool, async (tx) => {
+  const result = await withTransaction(pool, async (tx): Promise<ApprovalOutcome> => {
     const { rows: intentRows } = await run(
       tx,
       sql`
-        SELECT id, order_id, status, amount_cop, amount_usd, currency FROM payment_intents
+        SELECT id, order_id, provider, status, amount_cop, amount_usd, currency FROM payment_intents
          WHERE id = ${details.paymentIntentId}::uuid
          FOR UPDATE
       `,
     );
-    const intent = intentRows[0] as unknown as IntentRow | undefined;
-    if (!intent) return { applied: false, delivered: false, orderId: null as string | null };
+    const intent = intentRows[0] as unknown as (IntentRow & { provider: "WOMPI" | "PAYPAL" }) | undefined;
+    if (!intent) return { applied: false, delivered: false };
 
     // Terminal ya resuelto: no-op idempotente. Cubre tanto el reintento
     // legítimo (mismo evento, distinto payment_events.id por lo que sea)
     // como un evento fuera de orden que llegara después de uno más nuevo
     // — un intent nunca "retrocede" desde un estado terminal.
     if (intent.status === "APPROVED" || intent.status === "FAILED" || intent.status === "REFUNDED") {
-      return { applied: false, delivered: false, orderId: intent.order_id };
+      return { applied: false, delivered: false };
     }
 
     if (details.currency !== intent.currency) {
@@ -267,7 +282,7 @@ export async function applyApprovedPayment(pool: Pool, details: ApprovedPaymentD
     );
 
     if (codeRows.length === 0) {
-      await run(
+      const { rows: orderRows } = await run(
         tx,
         sql`
           UPDATE orders
@@ -276,6 +291,7 @@ export async function applyApprovedPayment(pool: Pool, details: ApprovedPaymentD
                  payer_email = ${details.payerEmail ?? null},
                  paid_at = now(), updated_at = now()
            WHERE id = ${intent.order_id}::uuid
+          RETURNING order_number, email
         `,
       );
       await writeAudit(tx, {
@@ -285,7 +301,22 @@ export async function applyApprovedPayment(pool: Pool, details: ApprovedPaymentD
         entityId: intent.order_id,
         metadata: { paymentIntentId: intent.id },
       });
-      return { applied: true, delivered: false, orderId: intent.order_id };
+      // En esta misma transacción: si se creara después y fallara, el
+      // reintento vería el intent ya APPROVED y nadie pediría el reembolso.
+      // El FOR UPDATE de arriba garantiza además uno solo por pago.
+      await insertRefundRequest(tx, {
+        orderId: intent.order_id,
+        paymentIntentId: intent.id,
+        provider: intent.provider,
+        amountCop: Number(intent.amount_cop),
+        amountUsd: intent.amount_usd === null ? null : Number(intent.amount_usd),
+        currency: intent.currency,
+      });
+      return {
+        applied: true,
+        delivered: false,
+        unavailableOrder: { orderNumber: String(orderRows[0].order_number), email: String(orderRows[0].email) },
+      };
     }
 
     const codeIds = codeRows.map((r) => String(r.id));
@@ -328,65 +359,22 @@ export async function applyApprovedPayment(pool: Pool, details: ApprovedPaymentD
       entityId: intent.order_id,
       metadata: { paymentIntentId: intent.id, codesPaid: codeIds.length },
     });
-    return { applied: true, delivered: true, orderId: intent.order_id };
+    return { applied: true, delivered: true };
   });
 
-  // El refund_request y el mail se crean FUERA de la transacción del
-  // webhook a propósito (decisión aprobada): un timeout llamando a
-  // Wompi/PayPal para el reembolso nunca debe poder hacer fallar (y
-  // reintentar entero) el registro del pago mismo.
-  if (result.applied && !result.delivered && result.orderId) {
-    const order = await fetchOrderForRefund(pool, result.orderId);
-    if (order) {
-      await createRefundRequest(pool, {
-        orderId: order.id,
-        paymentIntentId: details.paymentIntentId,
-        provider: order.provider,
-        amountCop: order.amountCop,
-        amountUsd: order.amountUsd,
-        currency: order.currency,
-      });
-      await sendMail({
-        to: order.email,
-        subject: "Sobre tu pedido — BombaLoot",
-        ...paymentUnavailableEmail(order.orderNumber),
-      });
+  // Lo que habla con terceros queda FUERA de la transacción: el reembolso lo
+  // ejecuta después el worker, y un correo que no sale no puede hacer fallar
+  // (y reintentar) un pago que ya quedó registrado.
+  if (result.unavailableOrder) {
+    const { orderNumber, email } = result.unavailableOrder;
+    try {
+      await sendMail({ to: email, subject: "Sobre tu pedido — BombaLoot", ...paymentUnavailableEmail(orderNumber) });
+    } catch (error) {
+      console.error("[pagos] No se pudo avisar que el pedido va a reembolso.", { orderNumber, error });
     }
   }
 
   return { applied: result.applied, delivered: result.delivered };
-}
-
-async function fetchOrderForRefund(
-  pool: Pool,
-  orderId: string,
-): Promise<
-  | { id: string; orderNumber: string; email: string; provider: "WOMPI" | "PAYPAL"; amountCop: number; amountUsd: number | null; currency: string }
-  | undefined
-> {
-  const db = createDb(pool);
-  const { rows } = await run(
-    db,
-    sql`
-      SELECT o.id, o.order_number, o.email, pi.provider, pi.amount_cop, pi.amount_usd, pi.currency
-        FROM orders o
-        JOIN payment_intents pi ON pi.order_id = o.id AND pi.status = 'APPROVED'
-       WHERE o.id = ${orderId}::uuid
-       ORDER BY pi.created_at DESC
-       LIMIT 1
-    `,
-  );
-  const row = rows[0];
-  if (!row) return undefined;
-  return {
-    id: String(row.id),
-    orderNumber: String(row.order_number),
-    email: String(row.email),
-    provider: row.provider as "WOMPI" | "PAYPAL",
-    amountCop: Number(row.amount_cop),
-    amountUsd: row.amount_usd === null ? null : Number(row.amount_usd),
-    currency: String(row.currency),
-  };
 }
 
 /** Rechazo/cancelación del proveedor. Mismo guard de "no retroceder desde terminal" que arriba. */
@@ -447,7 +435,6 @@ export async function processWompiWebhook(pool: Pool, rawBody: string): Promise<
   }
 
   const signedTx = extractWompiTransaction(event);
-  const eventId = signedTx?.id ?? `unsigned-${event.timestamp ?? Date.now()}`;
 
   let signatureValid = false;
   try {
@@ -459,7 +446,7 @@ export async function processWompiWebhook(pool: Pool, rawBody: string): Promise<
   if (!signatureValid) {
     await recordWebhookEvent(pool, {
       provider: "WOMPI",
-      eventId,
+      eventId: untrustedEventId("unsigned", rawBody),
       eventType: event.event ?? "unknown",
       signatureValid: false,
       payload: event,
@@ -470,7 +457,7 @@ export async function processWompiWebhook(pool: Pool, rawBody: string): Promise<
   if (!signedTx) {
     await recordWebhookEvent(pool, {
       provider: "WOMPI",
-      eventId,
+      eventId: untrustedEventId("no-transaction", rawBody),
       eventType: event.event ?? "unknown",
       signatureValid: true,
       payload: event,
@@ -485,7 +472,7 @@ export async function processWompiWebhook(pool: Pool, rawBody: string): Promise<
     signatureValid: true,
     payload: event,
   });
-  if (!recorded.inserted) {
+  if (recorded.isDuplicate) {
     return { status: 200, body: { duplicate: true } };
   }
 
@@ -512,13 +499,17 @@ export async function processWompiWebhook(pool: Pool, rawBody: string): Promise<
     return { status: 502, body: { error: "No se pudo confirmar la transacción con Wompi" } };
   }
 
-  const intent = await findIntentByReference(pool, tx.reference, "WOMPI");
-  if (!intent) {
-    await markEventStatus(pool, recorded.id, "REJECTED", `reference sin payment_intent: ${tx.reference}`);
-    return { status: 404, body: { error: "orden no encontrada" } };
-  }
-
+  let intent: IntentRow | undefined;
   try {
+    intent = await findIntentByReferences(pool, [tx.reference], "WOMPI");
+    if (!intent) {
+      await markEventStatus(pool, recorded.id, "REJECTED", `reference sin payment_intent: ${tx.reference}`);
+      return { status: 404, body: { error: "orden no encontrada" } };
+    }
+
+    // Wompi usa el mismo id para todos los eventos de una transacción: un
+    // estado que todavía puede cambiar no cierra el evento.
+    let isFinal = true;
     if (tx.status === "APPROVED") {
       const amountReceived = tx.amount_in_cents / 100;
       await applyApprovedPayment(pool, {
@@ -534,10 +525,12 @@ export async function processWompiWebhook(pool: Pool, rawBody: string): Promise<
       });
     } else if (tx.status === "DECLINED" || tx.status === "VOIDED" || tx.status === "ERROR") {
       await applyFailedPayment(pool, intent.id, tx.status);
+    } else {
+      isFinal = false;
     }
-    await markEventStatus(pool, recorded.id, "PROCESSED", null, intent.id);
+    await markEventStatus(pool, recorded.id, isFinal ? "PROCESSED" : "VERIFIED", null, intent.id);
   } catch (error) {
-    await markEventStatus(pool, recorded.id, "ERROR", (error as Error).message, intent.id);
+    await markEventStatus(pool, recorded.id, "ERROR", (error as Error).message, intent?.id);
     throw error;
   }
 
@@ -550,6 +543,29 @@ function extractPaypalCapture(order: PaypalOrderResponse): PaypalCapture | undef
   return order.purchase_units?.[0]?.payments?.captures?.[0];
 }
 
+/**
+ * `resource` de un webhook de PayPal: una captura (PAYMENT.CAPTURE.COMPLETED,
+ * DENIED, DECLINED), un reembolso (PAYMENT.CAPTURE.REFUNDED) o una orden
+ * (CHECKOUT.ORDER.*). Solo la orden trae `purchase_units`.
+ */
+type PaypalWebhookResource = Partial<PaypalOrderResponse> &
+  Partial<PaypalCapture> & { supplementary_data?: { related_ids?: { order_id?: string } } };
+
+/**
+ * Todo lo que puede identificar nuestro intent. `provider_ref` es la orden de
+ * PayPal hasta que se aprueba y la captura después, así que hacen falta los
+ * dos. Un reembolso solo apunta a su captura por el link `up`.
+ */
+function paypalReferences(resource: PaypalWebhookResource): string[] {
+  const parentId = resource.links?.find((link) => link.rel === "up")?.href.split("/").pop();
+  return [
+    resource.purchase_units?.[0]?.reference_id,
+    resource.supplementary_data?.related_ids?.order_id,
+    resource.id,
+    parentId,
+  ].filter((reference): reference is string => Boolean(reference));
+}
+
 export async function processPaypalWebhook(
   pool: Pool,
   rawBody: string,
@@ -558,7 +574,7 @@ export async function processPaypalWebhook(
   let event: {
     id: string;
     event_type: string;
-    resource: PaypalOrderResponse & { supplementary_data?: { related_ids?: { order_id?: string } } };
+    resource: PaypalWebhookResource;
   };
   try {
     event = JSON.parse(rawBody);
@@ -571,7 +587,7 @@ export async function processPaypalWebhook(
   if (!signatureValid) {
     await recordWebhookEvent(pool, {
       provider: "PAYPAL",
-      eventId: event.id ?? `unsigned-${Date.now()}`,
+      eventId: untrustedEventId("unsigned", rawBody),
       eventType: event.event_type ?? "unknown",
       signatureValid: false,
       payload: event,
@@ -586,44 +602,57 @@ export async function processPaypalWebhook(
     signatureValid: true,
     payload: event,
   });
-  if (!recorded.inserted) {
+  if (recorded.isDuplicate) {
     return { status: 200, body: { duplicate: true } };
   }
 
-  const referenceId =
-    event.resource.purchase_units?.[0]?.reference_id ?? event.resource.supplementary_data?.related_ids?.order_id;
-  const paypalOrderId = event.resource.id ?? event.resource.supplementary_data?.related_ids?.order_id;
-
-  const intent =
-    (referenceId && (await findIntentByReference(pool, referenceId, "PAYPAL"))) ??
-    (paypalOrderId ? await findIntentByReference(pool, paypalOrderId, "PAYPAL") : undefined);
-
-  if (!intent) {
-    await markEventStatus(pool, recorded.id, "REJECTED", `referencia sin payment_intent: ${referenceId ?? paypalOrderId}`);
-    return { status: 404, body: { error: "orden no encontrada" } };
-  }
-
+  let intent: IntentRow | undefined;
   try {
-    if (event.event_type === "PAYMENT.CAPTURE.COMPLETED" || event.event_type === "CHECKOUT.ORDER.COMPLETED") {
-      const capture = extractPaypalCapture(event.resource);
-      await applyApprovedPayment(pool, {
-        paymentIntentId: intent.id,
-        providerRef: capture?.id ?? String(paypalOrderId),
-        amountReceived: Number(capture?.amount?.value ?? event.resource.purchase_units?.[0]?.amount?.value ?? 0),
-        currency: "USD",
-        paymentMethod: "PAYPAL",
-        rawPayload: event,
-        feeUsd: extractPaypalFeeUsd(capture),
-        feeIsEstimated: false,
-      });
-    } else if (event.event_type === "PAYMENT.CAPTURE.DENIED" || event.event_type === "CHECKOUT.ORDER.VOIDED") {
-      await applyFailedPayment(pool, intent.id, event.event_type);
-    } else if (event.event_type === "PAYMENT.CAPTURE.REFUNDED") {
+    const { event_type: eventType, resource } = event;
+    const references = paypalReferences(resource);
+    intent = await findIntentByReferences(pool, references, "PAYPAL");
+    if (!intent) {
+      await markEventStatus(pool, recorded.id, "REJECTED", `referencia sin payment_intent: ${references.join(", ")}`);
+      return { status: 404, body: { error: "orden no encontrada" } };
+    }
+
+    let isFinal = true;
+    if (eventType === "PAYMENT.CAPTURE.COMPLETED" || eventType === "CHECKOUT.ORDER.COMPLETED") {
+      const capture =
+        eventType === "PAYMENT.CAPTURE.COMPLETED"
+          ? (resource as PaypalCapture)
+          : extractPaypalCapture(resource as PaypalOrderResponse);
+      // Una orden "completada" puede tener la captura rechazada o en
+      // revisión: lo que dice si se cobró es el estado de la captura.
+      if (capture?.status === "COMPLETED") {
+        await applyApprovedPayment(pool, {
+          paymentIntentId: intent.id,
+          providerRef: capture.id,
+          amountReceived: Number(capture.amount?.value ?? 0),
+          currency: "USD",
+          paymentMethod: "PAYPAL",
+          rawPayload: event,
+          feeUsd: extractPaypalFeeUsd(capture),
+          feeIsEstimated: false,
+        });
+      } else if (capture?.status === "DECLINED" || capture?.status === "FAILED") {
+        await applyFailedPayment(pool, intent.id, capture.status);
+      } else {
+        isFinal = false;
+      }
+    } else if (
+      // DENIED es el nombre del evento en Payments v1; DECLINED, el de v2.
+      eventType === "PAYMENT.CAPTURE.DENIED" ||
+      eventType === "PAYMENT.CAPTURE.DECLINED" ||
+      eventType === "CHECKOUT.ORDER.VOIDED"
+    ) {
+      await applyFailedPayment(pool, intent.id, eventType);
+    } else if (eventType === "PAYMENT.CAPTURE.REFUNDED") {
       await markRefundWebhookReceived(pool, intent.id);
     }
-    await markEventStatus(pool, recorded.id, "PROCESSED", null, intent.id);
+    await markEventStatus(pool, recorded.id, isFinal ? "PROCESSED" : "VERIFIED", null, intent.id);
   } catch (error) {
-    await markEventStatus(pool, recorded.id, "ERROR", (error as Error).message, intent.id);
+    await markEventStatus(pool, recorded.id, "ERROR", (error as Error).message, intent?.id);
     throw error;
   }
 
@@ -695,11 +724,13 @@ export async function syncPaymentIntentWithProvider(
   const remoteOrder = await getPaypalOrder(intent.provider_ref).catch(() => undefined);
   if (!remoteOrder) return { synced: false };
   const capture = extractPaypalCapture(remoteOrder);
-  if (remoteOrder.status === "COMPLETED" || capture?.status === "COMPLETED") {
+  // Igual que en el webhook: una orden "completada" puede tener la captura en
+  // revisión o rechazada. Solo la captura dice si se cobró.
+  if (capture?.status === "COMPLETED") {
     await applyApprovedPayment(pool, {
       paymentIntentId: intent.id,
-      providerRef: capture?.id ?? remoteOrder.id,
-      amountReceived: Number(capture?.amount?.value ?? remoteOrder.purchase_units?.[0]?.amount?.value ?? 0),
+      providerRef: capture.id,
+      amountReceived: Number(capture.amount?.value ?? 0),
       currency: "USD",
       paymentMethod: "PAYPAL",
       rawPayload: { manualSync: true, remoteOrder },
@@ -708,8 +739,8 @@ export async function syncPaymentIntentWithProvider(
     });
     return { synced: true };
   }
-  if (remoteOrder.status === "VOIDED") {
-    await applyFailedPayment(pool, intent.id, "VOIDED");
+  if (remoteOrder.status === "VOIDED" || capture?.status === "DECLINED" || capture?.status === "FAILED") {
+    await applyFailedPayment(pool, intent.id, capture?.status ?? remoteOrder.status);
     return { synced: true };
   }
   return { synced: false };

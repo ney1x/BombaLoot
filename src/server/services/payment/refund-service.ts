@@ -57,13 +57,15 @@ export interface CreateRefundRequestParams {
  * cualquier intento de llamar a Wompi/PayPal — es la barrera real contra el
  * doble reembolso (condición explícita del pedido), no la ventana de
  * idempotencia que cada proveedor pueda o no recordar de su lado.
+ *
+ * Pide `TxDb` a propósito: el reembolso y el cambio de estado que lo origina
+ * tienen que confirmarse juntos. Es un INSERT local, no llama al proveedor.
  */
-export async function createRefundRequest(pool: Pool, params: CreateRefundRequestParams): Promise<string> {
-  const db = createDb(pool);
+export async function insertRefundRequest(tx: TxDb, params: CreateRefundRequestParams): Promise<string> {
   const providerRequestId = randomUUID();
 
   const { rows } = await run(
-    db,
+    tx,
     sql`
       INSERT INTO refund_requests (order_id, payment_intent_id, provider, provider_request_id, amount_cop, amount_usd, currency)
       VALUES (${params.orderId}::uuid, ${params.paymentIntentId}::uuid, ${params.provider}, ${providerRequestId}, ${params.amountCop}, ${params.amountUsd}, ${params.currency})
@@ -72,7 +74,7 @@ export async function createRefundRequest(pool: Pool, params: CreateRefundReques
   );
   const id = String(rows[0].id);
 
-  await writeAudit(db, {
+  await writeAudit(tx, {
     actorType: "SYSTEM",
     action: "refund.requested",
     entityType: "refund_request",
@@ -81,6 +83,11 @@ export async function createRefundRequest(pool: Pool, params: CreateRefundReques
   });
 
   return id;
+}
+
+/** Igual que `insertRefundRequest`, en su propia transacción. */
+export async function createRefundRequest(pool: Pool, params: CreateRefundRequestParams): Promise<string> {
+  return withTransaction(pool, (tx) => insertRefundRequest(tx, params));
 }
 
 /* ────────────────────────── claim (concurrencia) ────────────────────────── */

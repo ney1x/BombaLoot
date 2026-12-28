@@ -18,7 +18,7 @@ export function CatalogProductCard({
    * (nada de paginación ni virtualización todavía), cada tarjeta dispara su
    * propio prefetch RSC a `/catalogo/[game]` — medido en producción: 1.86s
    * de DOMContentLoaded en una página cuyo TTFB es 16ms. Mismo patrón que
-   * `ProductTile`/`GameShowcase` en la home.
+   * `PriceList`/`GameShowcase` en la home.
    */
   prefetch?: boolean;
   /** Conversión de referencia según el país del visitante — `null` si no aplica (ver `@/server/services/geo-price`). */

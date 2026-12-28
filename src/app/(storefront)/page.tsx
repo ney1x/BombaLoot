@@ -3,7 +3,8 @@ import styles from "./page.module.css";
 import { GameShowcase } from "@/components/GameShowcase";
 import { HeroRotator } from "@/components/HeroRotator";
 import { HowItWorks } from "@/components/HowItWorks";
-import { ProductTile } from "@/components/ProductTile";
+import { ChevronRightIcon } from "@/components/icons";
+import { PriceList } from "@/components/PriceList";
 import { toStoreProduct } from "@/lib/catalog-mapper";
 import { GAMES, sortForHero, type GameId } from "@/lib/products";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
@@ -11,6 +12,9 @@ import { getDb } from "@/server/db/client";
 import { listCatalogProducts } from "@/server/services/catalog";
 import { getActiveGameVisualMap, getActiveProductVisualMap } from "@/server/services/game-visuals";
 import { getPriceEstimateContext } from "@/server/services/geo-price";
+
+/** Tope de filas en la home: el resto se ve en el catálogo. */
+const PRICE_LIST_MAX = 8;
 
 export default async function Home() {
   const db = getDb();
@@ -22,7 +26,12 @@ export default async function Home() {
     getPriceEstimateContext(),
   ]);
   const products = catalogProducts.map(toStoreProduct);
-  const catalogPreview = products.slice(0, 4);
+  // Lo que se puede comprar va primero; dentro de cada grupo, el orden del catálogo.
+  const priceList = [
+    ...products.filter((p) => p.stock !== "out"),
+    ...products.filter((p) => p.stock === "out"),
+  ].slice(0, PRICE_LIST_MAX);
+  const allOut = products.every((p) => p.stock === "out");
   const heroProducts = sortForHero(products);
 
   // Precio real desde el catálogo de la base, no el set estático de
@@ -65,25 +74,25 @@ export default async function Home() {
         />
 
         <div className={styles.main}>
-          <section className={styles.section}>
-            <div className={styles.sectionHead}>
-              <h2>Denominaciones disponibles</h2>
-              <Link href="/catalogo" className={styles.sectionLink}>
-                Ver catálogo completo →
-              </Link>
-            </div>
-            <div className={styles.productGrid}>
-              {catalogPreview.map((product, index) => (
-                <ProductTile
-                  product={product}
-                  prefetch={false}
-                  index={index}
-                  priceEstimate={priceEstimate}
-                  key={product.id}
-                />
-              ))}
-            </div>
-          </section>
+          {priceList.length > 0 && (
+            <section className={styles.section}>
+              <div className={styles.priceHead}>
+                <div>
+                  <h2>Denominaciones y precios</h2>
+                  {allOut && <p>Por ahora todo está agotado. Estos son los precios de cada denominación.</p>}
+                </div>
+                <Link href="/catalogo" className={styles.sectionLink}>
+                  Ver catálogo completo
+                  <ChevronRightIcon width={14} height={14} />
+                </Link>
+              </div>
+              <PriceList
+                products={priceList}
+                gameImages={Object.fromEntries(showcaseMap)}
+                priceEstimate={priceEstimate}
+              />
+            </section>
+          )}
 
           <section className={`${styles.section} ${styles.stepsSection}`} id="como-funciona">
             <div className={styles.sectionHead}>

@@ -52,7 +52,7 @@ export function HeroOrderManager({ initialProducts }: { initialProducts: HeroOrd
           Orden de rotación en Home
         </h2>
         <p className={shared.subtitle}>
-          En qué secuencia rota el hero grande. No afecta el catálogo ni &quot;Denominaciones disponibles&quot;
+          En qué secuencia rota el hero grande. No afecta el catálogo ni &quot;Denominaciones y precios&quot;
           — esas dos siguen ordenadas por juego y precio.
         </p>
       </div>

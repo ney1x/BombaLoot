@@ -1,7 +1,7 @@
 /**
  * Formato del precio de referencia en moneda local — puro, sin fetch ni
  * `next/headers`, así que lo puede importar tanto un Server Component como
- * uno `"use client"` (`GamePurchase`, `ProductTile`, `CatalogGrid`). La
+ * uno `"use client"` (`GamePurchase`, `PriceList`, `CatalogGrid`). La
  * parte que sí toca red/headers vive en `@/server/services/geo-price`
  * (server-only) y le pasa el resultado a estos componentes como prop
  * serializable.

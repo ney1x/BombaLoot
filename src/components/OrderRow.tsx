@@ -45,7 +45,7 @@ export function OrderRow({
   prefetch,
 }: {
   order: OrderRowData;
-  /** Ver el mismo comentario en `CatalogProductCard`/`ProductTile` — listas de varios pedidos pasan `false`. */
+  /** Ver el mismo comentario en `CatalogProductCard`/`PriceList` — listas de varios pedidos pasan `false`. */
   prefetch?: boolean;
 }) {
   const delivered = DELIVERED_STATUSES.includes(order.orderStatus);

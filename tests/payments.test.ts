@@ -25,6 +25,7 @@ import {
 } from "@/server/services/payment/payment-intent-service";
 import { wompiNequiInitSchema } from "@/server/services/payment/payment-schemas";
 import {
+  applyApprovedPayment,
   processPaypalWebhook,
   processWompiWebhook,
   syncPaymentIntentWithProvider,
@@ -34,9 +35,11 @@ import {
   createRefundRequest,
   processClaimedRefund,
 } from "@/server/services/payment/refund-service";
+import { WebhookAmountMismatchError } from "@/server/services/payment/errors";
 import { resetPaypalTokenCache } from "@/server/services/payment/paypal-client";
 import { claimNextStaleIntent, runReconciliationBatch } from "@/server/services/payment/reconciliation-service";
 import { verifyWompiWebhookSignature } from "@/server/services/payment/wompi-client";
+import * as mailer from "@/server/services/mailer";
 
 /**
  * Claves de prueba, deterministas y sin valor real — mismo criterio que
@@ -183,6 +186,103 @@ async function initPaypal(order: { orderId: string; accessToken: string | null }
   });
 }
 
+/* ────────────────────────── eventos de PayPal ──────────────────────────
+ * Formas de la API v2 (developer.paypal.com, Payments v2 y Orders v2). El
+ * `resource` cambia según el evento: PAYMENT.CAPTURE.COMPLETED/DENIED traen
+ * una captura, PAYMENT.CAPTURE.REFUNDED un reembolso y CHECKOUT.ORDER.* una
+ * orden. Solo la orden tiene `purchase_units`.
+ */
+
+const PAYPAL_HEADERS = {
+  transmissionId: "t-1",
+  transmissionTime: "2026-01-01T00:00:00Z",
+  transmissionSig: "sig",
+  certUrl: "https://api.paypal.com/cert",
+  authAlgo: "SHA256withRSA",
+};
+
+const PAYPAL_API = "https://api-m.paypal.com/v2";
+
+function paypalCapture(params: { id: string; orderId?: string; status?: string; value?: string }) {
+  const { id, orderId = "PAYPAL-ORD-1", status = "COMPLETED", value = "7.10" } = params;
+  const usd = (amount: string) => ({ currency_code: "USD", value: amount });
+  return {
+    id,
+    status,
+    amount: usd(value),
+    final_capture: true,
+    seller_protection: { status: "ELIGIBLE", dispute_categories: ["ITEM_NOT_RECEIVED"] },
+    ...(status === "COMPLETED" && {
+      seller_receivable_breakdown: { gross_amount: usd(value), paypal_fee: usd("0.55"), net_amount: usd("6.55") },
+    }),
+    supplementary_data: { related_ids: { order_id: orderId } },
+    create_time: "2026-01-01T00:00:00Z",
+    update_time: "2026-01-01T00:00:00Z",
+    links: [
+      { rel: "self", method: "GET", href: `${PAYPAL_API}/payments/captures/${id}` },
+      { rel: "refund", method: "POST", href: `${PAYPAL_API}/payments/captures/${id}/refund` },
+      { rel: "up", method: "GET", href: `${PAYPAL_API}/checkout/orders/${orderId}` },
+    ],
+  };
+}
+
+function paypalRefund(params: { id: string; captureId: string }) {
+  const usd = (amount: string) => ({ currency_code: "USD", value: amount });
+  return {
+    id: params.id,
+    status: "COMPLETED",
+    amount: usd("7.10"),
+    seller_payable_breakdown: {
+      gross_amount: usd("7.10"),
+      paypal_fee: usd("0.00"),
+      net_amount: usd("7.10"),
+      total_refunded_amount: usd("7.10"),
+    },
+    create_time: "2026-01-01T00:00:00Z",
+    update_time: "2026-01-01T00:00:00Z",
+    links: [
+      { rel: "self", method: "GET", href: `${PAYPAL_API}/payments/refunds/${params.id}` },
+      { rel: "up", method: "GET", href: `${PAYPAL_API}/payments/captures/${params.captureId}` },
+    ],
+  };
+}
+
+function paypalOrder(params: { reference: string; status: string; captures?: ReturnType<typeof paypalCapture>[] }) {
+  return {
+    id: "PAYPAL-ORD-1",
+    intent: "CAPTURE",
+    status: params.status,
+    purchase_units: [
+      {
+        reference_id: params.reference,
+        amount: { currency_code: "USD", value: "7.10" },
+        ...(params.captures && { payments: { captures: params.captures } }),
+      },
+    ],
+    links: [{ rel: "self", method: "GET", href: `${PAYPAL_API}/checkout/orders/PAYPAL-ORD-1` }],
+  };
+}
+
+function paypalEvent(id: string, eventType: string, resource: unknown): string {
+  return JSON.stringify({ id, event_version: "1.0", resource_version: "2.0", event_type: eventType, resource });
+}
+
+/** Pedido con su orden de PayPal ya creada (`provider_ref` = "PAYPAL-ORD-1") y la verificación de firma en verde. */
+async function paypalPendingOrder() {
+  const order = await createPendingOrder(2, 1);
+  const init = await initPaypal(order);
+  fetchImpl = defaultFetchImpl;
+  return { order, paymentIntentId: init.paymentIntentId };
+}
+
+async function storedIntent(paymentIntentId: string) {
+  const { rows } = await pool.query<{ status: string; provider_ref: string | null; fee_usd: string | null }>(
+    "SELECT status, provider_ref, fee_usd FROM payment_intents WHERE id = $1",
+    [paymentIntentId],
+  );
+  return rows[0];
+}
+
 /* ════════════════════════════ firma de Wompi (pura, sin DB) ════════════════════════════ */
 
 describe("firma de webhook de Wompi", () => {
@@ -291,6 +391,238 @@ describe("Caso D — webhook duplicado", () => {
       "SELECT count(*)::int AS n FROM payment_events WHERE event_id = 'wompi-tx-dup'",
     );
     expect(Number(rows[0].n)).toBe(1);
+  });
+});
+
+/* ════════════════════════════ idempotencia: solo un evento PROCESSED es duplicado ════════════════════════════ */
+
+async function wompiOrder() {
+  const order = await createPendingOrder(2, 1);
+  const init = await initWompiPayment(pool, {
+    orderId: order.orderId,
+    accessToken: order.accessToken!,
+    redirectBaseUrl: "http://localhost:3000",
+  });
+  return { order, reference: init.paymentIntentId, amountInCents: order.totalCop * 100 };
+}
+
+async function paymentStatusOf(order: { accessToken: string | null }) {
+  return (await getOrderByAccessToken(pool, order.accessToken!))!.paymentStatus;
+}
+
+async function storedEvents(provider: "WOMPI" | "PAYPAL") {
+  const { rows } = await pool.query<{
+    event_id: string;
+    status: string;
+    signature_valid: boolean;
+    error_message: string | null;
+  }>(
+    "SELECT event_id, status, signature_valid, error_message FROM payment_events WHERE provider = $1 ORDER BY id",
+    [provider],
+  );
+  return rows;
+}
+
+function forgeWompiSignature(payload: string): string {
+  const event = JSON.parse(payload);
+  event.signature.checksum = "0".repeat(64);
+  return JSON.stringify(event);
+}
+
+describe("Wompi — un evento que no terminó de procesarse no bloquea al siguiente", () => {
+  it("si la reconsulta a Wompi falla, el reintento aplica el pago y solo después cuenta como duplicado", async () => {
+    const { order, reference, amountInCents } = await wompiOrder();
+    const payload = wompiPayload({ reference, transactionId: "wompi-tx-retry", status: "APPROVED", amountInCents });
+    const wompiUp = fetchImpl;
+
+    fetchImpl = async () => jsonResponse({ error: "wompi caído" }, 500);
+    expect((await processWompiWebhook(pool, payload)).status).toBe(502);
+    expect(await storedEvents("WOMPI")).toMatchObject([{ event_id: "wompi-tx-retry", status: "ERROR" }]);
+
+    fetchImpl = wompiUp;
+    expect(await processWompiWebhook(pool, payload)).toEqual({ status: 200, body: { ok: true } });
+    expect(await paymentStatusOf(order)).toBe("PAID");
+    expect(await countByStatus(pool, TEST_PRODUCT_ID)).toMatchObject({ PAID: 1, AVAILABLE: 1 });
+    expect(await storedEvents("WOMPI")).toEqual([
+      { event_id: "wompi-tx-retry", status: "PROCESSED", signature_valid: true, error_message: null },
+    ]);
+
+    expect(await processWompiWebhook(pool, payload)).toEqual({ status: 200, body: { duplicate: true } });
+  });
+
+  it("si el procesamiento lanza después de registrar el evento, el reintento aplica el pago", async () => {
+    const { order, reference, amountInCents } = await wompiOrder();
+    const { payload, transaction } = wompiEvent({
+      reference,
+      transactionId: "wompi-tx-throws",
+      status: "APPROVED",
+      amountInCents,
+    });
+    const wompiOk = fetchImpl;
+
+    // El monto distinto hace lanzar a `applyApprovedPayment`.
+    fetchImpl = async () => jsonResponse({ data: { ...transaction, amount_in_cents: 100 } });
+    await expect(processWompiWebhook(pool, payload)).rejects.toThrow();
+    expect(await paymentStatusOf(order)).toBe("PENDING");
+
+    fetchImpl = wompiOk;
+    expect(await processWompiWebhook(pool, payload)).toEqual({ status: 200, body: { ok: true } });
+    expect(await paymentStatusOf(order)).toBe("PAID");
+  });
+
+  it("un evento con firma inválida no ocupa el id de la transacción legítima", async () => {
+    const { order, reference, amountInCents } = await wompiOrder();
+    const payload = wompiPayload({ reference, transactionId: "wompi-tx-forged", status: "APPROVED", amountInCents });
+    const forged = forgeWompiSignature(payload);
+
+    expect((await processWompiWebhook(pool, forged)).status).toBe(401);
+    expect((await processWompiWebhook(pool, forged)).status).toBe(401);
+
+    // Queda auditado una sola vez, bajo una clave propia.
+    const audited = await storedEvents("WOMPI");
+    expect(audited).toHaveLength(1);
+    expect(audited[0].signature_valid).toBe(false);
+    expect(audited[0].event_id).not.toBe("wompi-tx-forged");
+
+    expect(await processWompiWebhook(pool, payload)).toEqual({ status: 200, body: { ok: true } });
+    expect(await paymentStatusOf(order)).toBe("PAID");
+
+    // Tampoco puede alterar después el evento ya procesado.
+    expect((await processWompiWebhook(pool, forged)).status).toBe(401);
+    expect(await storedEvents("WOMPI")).toContainEqual({
+      event_id: "wompi-tx-forged",
+      status: "PROCESSED",
+      signature_valid: true,
+      error_message: null,
+    });
+  });
+
+  it("recupera un id que ya había quedado ocupado por un evento sin firma válida", async () => {
+    const { order, reference, amountInCents } = await wompiOrder();
+    const payload = wompiPayload({ reference, transactionId: "wompi-tx-legacy", status: "APPROVED", amountInCents });
+    await pool.query(
+      `INSERT INTO payment_events (provider, event_id, event_type, status, signature_valid, payload)
+       VALUES ('WOMPI', 'wompi-tx-legacy', 'transaction.updated', 'RECEIVED', false, '{}'::jsonb)`,
+    );
+
+    expect(await processWompiWebhook(pool, payload)).toEqual({ status: 200, body: { ok: true } });
+    expect(await paymentStatusOf(order)).toBe("PAID");
+    expect(await storedEvents("WOMPI")).toEqual([
+      { event_id: "wompi-tx-legacy", status: "PROCESSED", signature_valid: true, error_message: null },
+    ]);
+  });
+
+  it("un primer evento no final (PENDING) no bloquea el APPROVED de la misma transacción", async () => {
+    const { order, reference, amountInCents } = await wompiOrder();
+    const base = { reference, transactionId: "wompi-tx-pending", amountInCents };
+
+    expect((await processWompiWebhook(pool, wompiPayload({ ...base, status: "PENDING" }))).status).toBe(200);
+    expect(await paymentStatusOf(order)).toBe("PENDING");
+    expect(await storedEvents("WOMPI")).toMatchObject([{ status: "VERIFIED" }]);
+
+    expect(await processWompiWebhook(pool, wompiPayload({ ...base, status: "APPROVED" }))).toEqual({
+      status: 200,
+      body: { ok: true },
+    });
+    expect(await paymentStatusOf(order)).toBe("PAID");
+    expect(await storedEvents("WOMPI")).toMatchObject([{ status: "PROCESSED" }]);
+  });
+
+  it("un PENDING que termina tarde no reabre un evento ya PROCESSED", async () => {
+    const { order, reference, amountInCents } = await wompiOrder();
+    const base = { reference, transactionId: "wompi-tx-late-pending", amountInCents };
+    const pendingPayload = wompiPayload({ ...base, status: "PENDING" });
+    const pendingFetch = fetchImpl;
+    const approvedPayload = wompiPayload({ ...base, status: "APPROVED" });
+    const approvedFetch = fetchImpl;
+
+    // El APPROVED se procesa entero mientras el PENDING espera a Wompi.
+    fetchImpl = async (url) => {
+      fetchImpl = approvedFetch;
+      await processWompiWebhook(pool, approvedPayload);
+      return pendingFetch(url);
+    };
+    expect((await processWompiWebhook(pool, pendingPayload)).status).toBe(200);
+
+    expect(await paymentStatusOf(order)).toBe("PAID");
+    expect(await storedEvents("WOMPI")).toMatchObject([{ status: "PROCESSED" }]);
+  });
+
+  it("un reference que no es uuid responde 404 y queda REJECTED, no lanza", async () => {
+    const payload = wompiPayload({
+      reference: "pedido-externo-42",
+      transactionId: "wompi-tx-alien",
+      status: "APPROVED",
+      amountInCents: 100,
+    });
+
+    expect((await processWompiWebhook(pool, payload)).status).toBe(404);
+    expect(await storedEvents("WOMPI")).toMatchObject([
+      { event_id: "wompi-tx-alien", status: "REJECTED", error_message: expect.stringContaining("pedido-externo-42") },
+    ]);
+  });
+
+  it("dos entregas simultáneas del mismo evento acreditan el pago una sola vez", async () => {
+    const { order, reference, amountInCents } = await wompiOrder();
+    const payload = wompiPayload({ reference, transactionId: "wompi-tx-race", status: "APPROVED", amountInCents });
+
+    const results = await Promise.all([processWompiWebhook(pool, payload), processWompiWebhook(pool, payload)]);
+
+    expect(results.map((r) => r.status)).toEqual([200, 200]);
+    expect(await countByStatus(pool, TEST_PRODUCT_ID)).toMatchObject({ PAID: 1, AVAILABLE: 1 });
+    const { rows } = await pool.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM audit_logs WHERE action = 'order.paid' AND entity_id = $1",
+      [order.orderId],
+    );
+    expect(rows[0].n).toBe(1);
+    expect(await storedEvents("WOMPI")).toMatchObject([{ status: "PROCESSED" }]);
+  });
+});
+
+describe("PayPal — un evento que no terminó de procesarse no bloquea su reintento", () => {
+  const headers = PAYPAL_HEADERS;
+
+  function captureCompleted(id: string, value: string): string {
+    return paypalEvent(id, "PAYMENT.CAPTURE.COMPLETED", paypalCapture({ id: `CAPTURE-${id}`, value }));
+  }
+
+  it("si la verificación de firma falla una vez, el reintento con el mismo id aplica el pago", async () => {
+    const order = await createPendingOrder(2, 1);
+    await initPaypal(order);
+    const payload = captureCompleted("WH-RETRY-SIG", "7.10");
+
+    fetchImpl = async (url) =>
+      url.includes("verify-webhook-signature") ? jsonResponse({ error: "paypal caído" }, 503) : defaultFetchImpl(url);
+    expect((await processPaypalWebhook(pool, payload, headers)).status).toBe(401);
+    const audited = await storedEvents("PAYPAL");
+    expect(audited).toHaveLength(1);
+    expect(audited[0].event_id).not.toBe("WH-RETRY-SIG");
+
+    fetchImpl = defaultFetchImpl;
+    expect(await processPaypalWebhook(pool, payload, headers)).toEqual({ status: 200, body: { ok: true } });
+    expect(await paymentStatusOf(order)).toBe("PAID");
+
+    expect(await processPaypalWebhook(pool, payload, headers)).toEqual({ status: 200, body: { duplicate: true } });
+  });
+
+  it("si el procesamiento lanza después de registrar el evento, el reintento aplica el pago", async () => {
+    const order = await createPendingOrder(2, 1);
+    await initPaypal(order);
+    fetchImpl = defaultFetchImpl;
+
+    // Mismo id de evento: la primera entrega lanza por monto, la segunda no.
+    await expect(
+      processPaypalWebhook(pool, captureCompleted("WH-RETRY-THROW", "0.01"), headers),
+    ).rejects.toThrow();
+    expect(await paymentStatusOf(order)).toBe("PENDING");
+
+    expect(
+      await processPaypalWebhook(pool, captureCompleted("WH-RETRY-THROW", "7.10"), headers),
+    ).toEqual({ status: 200, body: { ok: true } });
+    expect(await paymentStatusOf(order)).toBe("PAID");
+    expect(await storedEvents("PAYPAL")).toEqual([
+      { event_id: "WH-RETRY-THROW", status: "PROCESSED", signature_valid: true, error_message: null },
+    ]);
   });
 });
 
@@ -605,6 +937,137 @@ describe("Caso B/G — pago confirmado sin código disponible", () => {
     expect(refundRows).toHaveLength(1);
     expect(refundRows[0].status).toBe("PENDING_REFUND");
     expect(refundRows[0].provider_request_id).toBeTruthy();
+  });
+
+  /** El pedido vence y el barrido libera sus códigos antes de que llegue el pago. */
+  async function releaseCodes(orderId: string) {
+    await pool.query("UPDATE orders SET payment_expires_at = now() - interval '1 second' WHERE id = $1", [orderId]);
+    await sweepExpiredPendingOrders(pool);
+  }
+
+  async function refundsOf(orderId: string) {
+    const { rows } = await pool.query<Record<string, unknown>>(
+      `SELECT payment_intent_id, provider, status, amount_cop::int AS amount_cop, amount_usd, currency
+         FROM refund_requests WHERE order_id = $1`,
+      [orderId],
+    );
+    return rows;
+  }
+
+  async function statusesOf(orderId: string) {
+    const { rows } = await pool.query<{ order_status: string; delivery_status: string; intent_status: string }>(
+      `SELECT o.payment_status AS order_status, o.delivery_status, pi.status AS intent_status
+         FROM orders o JOIN payment_intents pi ON pi.order_id = o.id WHERE o.id = $1`,
+      [orderId],
+    );
+    return rows[0];
+  }
+
+  /** Mientras corre `fn`, todo INSERT en refund_requests falla. */
+  async function withFailingRefundInsert(fn: () => Promise<void>) {
+    await pool.query(`
+      CREATE FUNCTION test_fail_refund_insert() RETURNS trigger LANGUAGE plpgsql
+        AS $$ BEGIN RAISE EXCEPTION 'refund insert caído'; END $$;
+      CREATE TRIGGER test_fail_refund_insert BEFORE INSERT ON refund_requests
+        FOR EACH ROW EXECUTE FUNCTION test_fail_refund_insert();
+    `);
+    try {
+      await fn();
+    } finally {
+      await pool.query("DROP FUNCTION test_fail_refund_insert() CASCADE");
+    }
+  }
+
+  it("si falla la creación del refund_request, el pago no queda aprobado a medias y el reintento crea el reembolso", async () => {
+    const { order, reference, amountInCents } = await wompiOrder();
+    await releaseCodes(order.orderId);
+    const before = await statusesOf(order.orderId);
+    const payload = wompiPayload({ reference, transactionId: "wompi-tx-refund-lost", status: "APPROVED", amountInCents });
+
+    await withFailingRefundInsert(async () => {
+      await expect(processWompiWebhook(pool, payload)).rejects.toThrow();
+    });
+    expect(await statusesOf(order.orderId)).toEqual(before);
+    expect(await refundsOf(order.orderId)).toEqual([]);
+
+    expect(await processWompiWebhook(pool, payload)).toEqual({ status: 200, body: { ok: true } });
+    expect(await statusesOf(order.orderId)).toEqual({
+      order_status: "PAID",
+      delivery_status: "UNAVAILABLE",
+      intent_status: "APPROVED",
+    });
+    expect(await refundsOf(order.orderId)).toEqual([
+      {
+        payment_intent_id: reference,
+        provider: "WOMPI",
+        status: "PENDING_REFUND",
+        amount_cop: order.totalCop,
+        amount_usd: null,
+        currency: "COP",
+      },
+    ]);
+  });
+
+  it("si falla el correo, el pago y su reembolso quedan registrados y el webhook responde 200", async () => {
+    const { order, reference, amountInCents } = await wompiOrder();
+    await releaseCodes(order.orderId);
+    const sendMail = vi.spyOn(mailer, "sendMail").mockRejectedValue(new Error("correo caído"));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const payload = wompiPayload({ reference, transactionId: "wompi-tx-mail-down", status: "APPROVED", amountInCents });
+      expect(await processWompiWebhook(pool, payload)).toEqual({ status: 200, body: { ok: true } });
+
+      expect(sendMail).toHaveBeenCalledTimes(1);
+      expect(sendMail.mock.calls[0][0].to).toBe("buyer@test.local");
+      expect(logged).toHaveBeenCalled();
+    } finally {
+      sendMail.mockRestore();
+      logged.mockRestore();
+    }
+    expect((await statusesOf(order.orderId)).delivery_status).toBe("UNAVAILABLE");
+    expect(await refundsOf(order.orderId)).toHaveLength(1);
+  });
+
+  it("aprobaciones simultáneas de un pago de PayPal crean un solo refund_request, en USD, y un solo correo", async () => {
+    const order = await createPendingOrder(2, 1);
+    const init = await initPaypal(order);
+    await releaseCodes(order.orderId);
+    const sendMail = vi.spyOn(mailer, "sendMail").mockResolvedValue();
+
+    try {
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          applyApprovedPayment(pool, {
+            paymentIntentId: init.paymentIntentId,
+            providerRef: "CAPTURE-RACE",
+            amountReceived: 7.1,
+            currency: "USD",
+            rawPayload: {},
+          }),
+        ),
+      );
+      expect(results.filter((r) => r.applied)).toEqual([{ applied: true, delivered: false }]);
+      expect(sendMail).toHaveBeenCalledTimes(1);
+    } finally {
+      sendMail.mockRestore();
+    }
+
+    expect(await refundsOf(order.orderId)).toEqual([
+      {
+        payment_intent_id: init.paymentIntentId,
+        provider: "PAYPAL",
+        status: "PENDING_REFUND",
+        amount_cop: order.totalCop,
+        amount_usd: "7.10",
+        currency: "USD",
+      },
+    ]);
+    const { rows } = await pool.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM audit_logs WHERE action = 'refund.requested' AND metadata->>'paymentIntentId' = $1",
+      [init.paymentIntentId],
+    );
+    expect(rows[0].n).toBe(1);
   });
 });
 
@@ -1014,50 +1477,188 @@ describe("PayPal — captura síncrona", () => {
 /* ════════════════════════════ PayPal — webhook ════════════════════════════ */
 
 describe("PayPal — webhook", () => {
-  it("aprueba el pago desde el webhook con firma válida", async () => {
-    const order = await createPendingOrder(2, 1);
-    const init = await initPaypal(order);
+  it("PAYMENT.CAPTURE.COMPLETED: aprueba el pago con la captura que trae el evento", async () => {
+    const { order, paymentIntentId } = await paypalPendingOrder();
+    const payload = paypalEvent("WH-EVENT-1", "PAYMENT.CAPTURE.COMPLETED", paypalCapture({ id: "CAPTURE-WH-1" }));
 
-    fetchImpl = async (url) => {
-      if (url.includes("/v1/oauth2/token")) return jsonResponse({ access_token: "tok", expires_in: 32_400 });
-      if (url.includes("verify-webhook-signature")) return jsonResponse({ verification_status: "SUCCESS" });
-      return jsonResponse({ error: "unexpected" }, 404);
-    };
+    expect(await processPaypalWebhook(pool, payload, PAYPAL_HEADERS)).toEqual({ status: 200, body: { ok: true } });
 
-    const event = {
-      id: "WH-EVENT-1",
-      event_type: "PAYMENT.CAPTURE.COMPLETED",
-      resource: {
-        id: "CAPTURE-WH-1",
-        status: "COMPLETED",
-        purchase_units: [
-          {
-            reference_id: init.paymentIntentId,
-            payments: {
-              captures: [{ id: "CAPTURE-WH-1", status: "COMPLETED", amount: { currency_code: "USD", value: "7.10" } }],
-            },
-          },
-        ],
-      },
-    };
-
-    const result = await processPaypalWebhook(pool, JSON.stringify(event), {
-      transmissionId: "t1",
-      transmissionTime: "2026-01-01T00:00:00Z",
-      transmissionSig: "sig",
-      certUrl: "https://api.paypal.com/cert",
-      authAlgo: "SHA256withRSA",
+    expect(await paymentStatusOf(order)).toBe("PAID");
+    expect(await countByStatus(pool, TEST_PRODUCT_ID)).toMatchObject({ PAID: 1, AVAILABLE: 1 });
+    // El id de la captura es el que después necesita el reembolso.
+    expect(await storedIntent(paymentIntentId)).toEqual({
+      status: "APPROVED",
+      provider_ref: "CAPTURE-WH-1",
+      fee_usd: "0.55",
     });
-
-    expect(result.status).toBe(200);
-    const fresh = await getOrderByAccessToken(pool, order.accessToken!);
-    expect(fresh!.paymentStatus).toBe("PAID");
-
     const { rows } = await pool.query<{ payment_method: string | null }>(
       "SELECT payment_method FROM orders WHERE id = $1",
       [order.orderId],
     );
     expect(rows[0].payment_method).toBe("PAYPAL");
+    expect(await storedEvents("PAYPAL")).toMatchObject([{ event_id: "WH-EVENT-1", status: "PROCESSED" }]);
+  });
+
+  it("PAYMENT.CAPTURE.COMPLETED después de la captura síncrona: reconoce el pago y no lo acredita dos veces", async () => {
+    const { order, paymentIntentId } = await paypalPendingOrder();
+    const capture = paypalCapture({ id: "CAPTURE-SYNC" });
+    fetchImpl = async (url) =>
+      url.includes("/capture")
+        ? jsonResponse(paypalOrder({ reference: paymentIntentId, status: "COMPLETED", captures: [capture] }))
+        : defaultFetchImpl(url);
+    await capturePaypalPayment(pool, { paymentIntentId, accessToken: order.accessToken! });
+
+    const payload = paypalEvent("WH-AFTER-SYNC", "PAYMENT.CAPTURE.COMPLETED", capture);
+    expect(await processPaypalWebhook(pool, payload, PAYPAL_HEADERS)).toEqual({ status: 200, body: { ok: true } });
+
+    expect(await storedEvents("PAYPAL")).toMatchObject([{ event_id: "WH-AFTER-SYNC", status: "PROCESSED" }]);
+    expect(await countByStatus(pool, TEST_PRODUCT_ID)).toMatchObject({ PAID: 1, AVAILABLE: 1 });
+    const { rows } = await pool.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM audit_logs WHERE action = 'order.paid' AND entity_id = $1",
+      [order.orderId],
+    );
+    expect(rows[0].n).toBe(1);
+  });
+
+  it("PAYMENT.CAPTURE.COMPLETED con otro monto: no aprueba y deja el motivo en el evento", async () => {
+    const { order } = await paypalPendingOrder();
+    const capture = paypalCapture({ id: "CAPTURE-LOW", value: "0.01" });
+
+    await expect(
+      processPaypalWebhook(pool, paypalEvent("WH-LOW", "PAYMENT.CAPTURE.COMPLETED", capture), PAYPAL_HEADERS),
+    ).rejects.toThrow(WebhookAmountMismatchError);
+
+    expect(await paymentStatusOf(order)).toBe("PENDING");
+    expect(await storedEvents("PAYPAL")).toEqual([
+      { event_id: "WH-LOW", status: "ERROR", signature_valid: true, error_message: expect.stringContaining("0.01") },
+    ]);
+  });
+
+  // DECLINED es el nombre del evento en Payments v2; DENIED, el de v1.
+  it.each(["PAYMENT.CAPTURE.DENIED", "PAYMENT.CAPTURE.DECLINED"])(
+    "%s: marca el pago como fallido y libera el código",
+    async (eventType) => {
+      const { order, paymentIntentId } = await paypalPendingOrder();
+      const capture = paypalCapture({ id: "CAPTURE-NO", status: "DECLINED" });
+
+      expect((await processPaypalWebhook(pool, paypalEvent("WH-NO", eventType, capture), PAYPAL_HEADERS)).status).toBe(200);
+
+      expect(await paymentStatusOf(order)).toBe("FAILED");
+      expect((await storedIntent(paymentIntentId)).status).toBe("FAILED");
+      expect(await countByStatus(pool, TEST_PRODUCT_ID)).toMatchObject({ AVAILABLE: 2 });
+      expect(await storedEvents("PAYPAL")).toMatchObject([{ event_id: "WH-NO", status: "PROCESSED" }]);
+    },
+  );
+
+  it("PAYMENT.CAPTURE.REFUNDED: el reembolso se asocia al pago por el link a su captura", async () => {
+    const { order, paymentIntentId } = await paypalPendingOrder();
+    await pool.query("UPDATE payment_intents SET status = 'APPROVED', provider_ref = 'CAPTURE-R' WHERE id = $1", [
+      paymentIntentId,
+    ]);
+    const refundRequestId = await createRefundRequest(pool, {
+      orderId: order.orderId,
+      paymentIntentId,
+      provider: "PAYPAL",
+      amountCop: order.totalCop,
+      amountUsd: 7.1,
+      currency: "USD",
+    });
+
+    const payload = paypalEvent(
+      "WH-REFUND",
+      "PAYMENT.CAPTURE.REFUNDED",
+      paypalRefund({ id: "REFUND-1", captureId: "CAPTURE-R" }),
+    );
+    expect(await processPaypalWebhook(pool, payload, PAYPAL_HEADERS)).toEqual({ status: 200, body: { ok: true } });
+
+    const { rows } = await pool.query<{ webhook_received_at: Date | null }>(
+      "SELECT webhook_received_at FROM refund_requests WHERE id = $1",
+      [refundRequestId],
+    );
+    expect(rows[0].webhook_received_at).not.toBeNull();
+    expect((await storedIntent(paymentIntentId)).status).toBe("APPROVED");
+    expect(await storedEvents("PAYPAL")).toMatchObject([{ event_id: "WH-REFUND", status: "PROCESSED" }]);
+  });
+
+  it("CHECKOUT.ORDER.COMPLETED con la captura completada: aprueba el pago", async () => {
+    const { order, paymentIntentId } = await paypalPendingOrder();
+    const resource = paypalOrder({
+      reference: paymentIntentId,
+      status: "COMPLETED",
+      captures: [paypalCapture({ id: "CAPTURE-ORD" })],
+    });
+
+    const payload = paypalEvent("WH-ORD", "CHECKOUT.ORDER.COMPLETED", resource);
+    expect((await processPaypalWebhook(pool, payload, PAYPAL_HEADERS)).status).toBe(200);
+
+    expect(await paymentStatusOf(order)).toBe("PAID");
+    expect(await storedIntent(paymentIntentId)).toEqual({
+      status: "APPROVED",
+      provider_ref: "CAPTURE-ORD",
+      fee_usd: "0.55",
+    });
+  });
+
+  // PayPal: "completed" en la orden no significa cobrada, hay que mirar el
+  // estado de la captura antes de entregar.
+  it.each([
+    { capture: "PENDING", payment: "PENDING", event: "VERIFIED" },
+    { capture: undefined, payment: "PENDING", event: "VERIFIED" },
+    { capture: "DECLINED", payment: "FAILED", event: "PROCESSED" },
+  ])("CHECKOUT.ORDER.COMPLETED con captura $capture: no entrega el código", async ({ capture, payment, event }) => {
+    const { order, paymentIntentId } = await paypalPendingOrder();
+    const resource = paypalOrder({
+      reference: paymentIntentId,
+      status: "COMPLETED",
+      captures: capture ? [paypalCapture({ id: "CAPTURE-ORD", status: capture })] : undefined,
+    });
+
+    const payload = paypalEvent("WH-ORD", "CHECKOUT.ORDER.COMPLETED", resource);
+    expect((await processPaypalWebhook(pool, payload, PAYPAL_HEADERS)).status).toBe(200);
+
+    expect(await paymentStatusOf(order)).toBe(payment);
+    expect(await countByStatus(pool, TEST_PRODUCT_ID)).not.toHaveProperty("PAID");
+    expect(await storedEvents("PAYPAL")).toMatchObject([{ event_id: "WH-ORD", status: event }]);
+  });
+
+  it.each([
+    { eventType: "CHECKOUT.ORDER.APPROVED", orderStatus: "APPROVED", payment: "PENDING" },
+    { eventType: "CHECKOUT.ORDER.VOIDED", orderStatus: "VOIDED", payment: "FAILED" },
+  ])("$eventType: deja el pago en $payment", async ({ eventType, orderStatus, payment }) => {
+    const { order, paymentIntentId } = await paypalPendingOrder();
+    const resource = paypalOrder({ reference: paymentIntentId, status: orderStatus });
+
+    expect((await processPaypalWebhook(pool, paypalEvent("WH-O", eventType, resource), PAYPAL_HEADERS)).status).toBe(200);
+
+    expect(await paymentStatusOf(order)).toBe(payment);
+    expect(await storedEvents("PAYPAL")).toMatchObject([{ event_id: "WH-O", status: "PROCESSED" }]);
+  });
+
+  it("un pago que no es nuestro responde 404 y queda REJECTED, no lanza", async () => {
+    const { order } = await paypalPendingOrder();
+    const capture = paypalCapture({ id: "CAPTURE-ALIEN", orderId: "ORD-ALIEN" });
+
+    const payload = paypalEvent("WH-ALIEN", "PAYMENT.CAPTURE.COMPLETED", capture);
+    expect((await processPaypalWebhook(pool, payload, PAYPAL_HEADERS)).status).toBe(404);
+
+    expect(await paymentStatusOf(order)).toBe("PENDING");
+    expect(await storedEvents("PAYPAL")).toEqual([
+      {
+        event_id: "WH-ALIEN",
+        status: "REJECTED",
+        signature_valid: true,
+        error_message: expect.stringContaining("ORD-ALIEN"),
+      },
+    ]);
+  });
+
+  it("si falla la búsqueda del pago, el evento queda en ERROR con el motivo", async () => {
+    await expect(
+      processPaypalWebhook(pool, paypalEvent("WH-EMPTY", "PAYMENT.CAPTURE.COMPLETED", undefined), PAYPAL_HEADERS),
+    ).rejects.toThrow();
+    expect(await storedEvents("PAYPAL")).toEqual([
+      { event_id: "WH-EMPTY", status: "ERROR", signature_valid: true, error_message: expect.any(String) },
+    ]);
   });
 
   it("rechaza cuando la verificación de firma falla", async () => {
@@ -1121,6 +1722,28 @@ describe("Caso C — PayPal: sincronización manual cuando el webhook nunca lleg
 
     const fresh = await getOrderByAccessToken(pool, order.accessToken!);
     expect(fresh!.paymentStatus).toBe("PAID");
+  });
+
+  // Mismo criterio que el webhook: cobra quien tiene la captura completada,
+  // no la orden.
+  it.each([
+    { capture: "PENDING", payment: "PENDING", synced: false },
+    { capture: undefined, payment: "PENDING", synced: false },
+    { capture: "DECLINED", payment: "FAILED", synced: true },
+    { capture: "FAILED", payment: "FAILED", synced: true },
+  ])("orden completada con captura $capture: no entrega el código", async ({ capture, payment, synced }) => {
+    const { order, paymentIntentId } = await paypalPendingOrder();
+    const remote = paypalOrder({
+      reference: paymentIntentId,
+      status: "COMPLETED",
+      captures: capture ? [paypalCapture({ id: "CAPTURE-SYNC", status: capture })] : undefined,
+    });
+    fetchImpl = async (url) => (url.includes("/v2/checkout/orders/") ? jsonResponse(remote) : defaultFetchImpl(url));
+
+    expect(await syncPaymentIntentWithProvider(pool, paymentIntentId)).toEqual({ synced });
+
+    expect(await paymentStatusOf(order)).toBe(payment);
+    expect(await countByStatus(pool, TEST_PRODUCT_ID)).not.toHaveProperty("PAID");
   });
 
   it("aplica el rechazo si PayPal dice que la orden quedó anulada", async () => {
