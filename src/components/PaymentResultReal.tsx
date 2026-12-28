@@ -7,6 +7,8 @@ import styles from "@/app/(storefront)/checkout/resultado/[status]/resultado.mod
 import { AlertIcon, CardOffIcon, CheckIcon, HourglassIcon } from "./icons";
 import { NequiPendingStatus } from "./NequiPendingStatus";
 import { PaymentStatusLayout } from "./PaymentStatusLayout";
+import { useCart } from "@/lib/cart-context";
+import { consumeOrderedCart } from "@/lib/ordered-cart";
 import { loadRealCheckoutSession } from "@/lib/payment-session";
 import { formatCop } from "@/lib/products";
 
@@ -59,6 +61,7 @@ const MAX_POLL_WINDOW_MS = 9 * 60 * 1000;
  */
 export function PaymentResultReal({ paymentIntentId }: { paymentIntentId: string }) {
   const searchParams = useSearchParams();
+  const { clear, hydrated } = useCart();
   const [result, setResult] = useState<ResultResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
@@ -138,6 +141,14 @@ export function PaymentResultReal({ paymentIntentId }: { paymentIntentId: string
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paymentIntentId, retryTick]);
+
+  const orderId = result?.order.orderId;
+  const orderStatus = result?.order.orderStatus;
+  useEffect(() => {
+    // Sin `hydrated`, el carrito guardado volvería a aparecer después de vaciarlo.
+    if (!hydrated || !orderId || !orderStatus) return;
+    if (consumeOrderedCart(orderId, orderStatus)) clear();
+  }, [hydrated, orderId, orderStatus, clear]);
 
   if (error) {
     // El pago ya puede estar confirmado del lado del servidor aunque esta

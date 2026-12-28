@@ -24,6 +24,7 @@ import {
   PackageCheckIcon,
 } from "./icons";
 import { PAYMENT_METHODS, RESERVATION_SECONDS, type BuyerInfo, type PaymentMethodId } from "@/lib/checkout";
+import { markCartOrdered } from "@/lib/ordered-cart";
 import { saveRealCheckoutSession } from "@/lib/payment-session";
 import { useCart } from "@/lib/cart-context";
 import { useCatalog } from "@/lib/use-catalog";
@@ -62,6 +63,8 @@ export function CheckoutView() {
 
   useEffect(() => {
     if (sessionUser) {
+      // La sesión llega async del servidor: solo precarga los datos si el comprador no escribió nada.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setBuyer((prev) => (prev.isGuest && !prev.email ? { name: sessionUser.name ?? "", email: sessionUser.email, isGuest: false } : prev));
     }
   }, [sessionUser]);
@@ -204,6 +207,7 @@ export function CheckoutView() {
         provider: selectedMethod.provider,
         methodId: method,
       });
+      markCartOrdered(order.orderId);
 
       if (method === "nequi") {
         // Sin redirect: la transacción se crea acá mismo y el cliente

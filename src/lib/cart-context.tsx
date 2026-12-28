@@ -15,6 +15,8 @@ interface CartContextValue {
   updateQuantity: (productId: string, quantity: number) => void;
   removeItem: (productId: string) => void;
   clear: () => void;
+  /** `false` hasta leer localStorage: un `clear()` antes de eso lo pisa la hidratación. */
+  hydrated: boolean;
   count: number;
 }
 
@@ -89,9 +91,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       updateQuantity,
       removeItem,
       clear,
+      hydrated,
       count: lines.reduce((sum, l) => sum + l.quantity, 0),
     };
-  }, [lines]);
+  }, [lines, hydrated]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
